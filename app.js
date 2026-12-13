@@ -10,7 +10,7 @@
     catch (e) { if (!window.__dev) window.__dev = uuid(); return window.__dev; }
   }
 
-  const state = { qid: null, phase: null, opened: {}, answers: [], hidden: new Set(), labels: new Map() };
+  const state = { epoch: null, qid: null, phase: null, opened: {}, answers: [], hidden: new Set(), labels: new Map() };
   const listeners = new Set();
   const emit = ev => { for (const f of listeners) { try { f(ev, state); } catch (e) { console.error(e); } } };
   function addAnswer(row, silent) {
@@ -40,19 +40,20 @@
         ]);
         (l.data || []).forEach(x => label(x, true));
         ok(a).forEach(x => addAnswer(x, true));
-        const st = ok(s); if (st) setQ(st.qid, true, st.phase, st.opened);
+        const st = ok(s); state.epoch = st ? (st.epoch || 0) : 0; if (st) setQ(st.qid, true, st.phase, st.opened);
         ok(h).forEach(x => hide(x.answer_id, true));
         emit({ kind: 'init' });
         const f = 'session=eq.' + SESSION;
         sb.channel('poll-' + SESSION)
           .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'poll_answers', filter: f }, p => addAnswer(p.new))
-          .on('postgres_changes', { event: '*', schema: 'public', table: 'poll_state', filter: f }, p => p.new && setQ(p.new.qid, false, p.new.phase, p.new.opened))
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'poll_state', filter: f }, p => { if (!p.new) return; if (p.new.epoch != null && state.epoch != null && p.new.epoch !== state.epoch) { state.epoch = p.new.epoch; emit({ kind: 'reset' }); return; } setQ(p.new.qid, false, p.new.phase, p.new.opened); })
           .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'poll_hidden', filter: f }, p => hide(p.new.answer_id))
           .on('postgres_changes', { event: '*', schema: 'public', table: 'poll_labels', filter: f }, p => wantLabels && p.new && label(p.new))
           .subscribe(status => emit({ kind: 'status', status }));
       },
       async answer(row) { ok(await sb.from('poll_answers').insert(row)); addAnswer(row); },
       async setQuestion(qid, code) { const okk = ok(await sb.rpc('poll_set_question', { p_session: SESSION, p_qid: qid, p_code: code })); if (!okk) throw new Error('Λάθος κωδικός διαχειριστή'); setQ(qid); },
+      async reset(scope, code) { const r = ok(await sb.rpc('poll_reset', { p_session: SESSION, p_scope: scope, p_code: code })); if (!r) throw new Error('Λάθος κωδικός διαχειριστή'); },
       async setStep(qid, phase, code) { const r = ok(await sb.rpc('poll_set_step', { p_session: SESSION, p_qid: qid, p_phase: phase || null, p_code: code })); if (!r) throw new Error('Λάθος κωδικός διαχειριστή'); setQ(qid, false, phase, r); },
       async hide(id, code) { const okk = ok(await sb.rpc('poll_hide', { p_session: SESSION, p_answer: id, p_code: code })); if (!okk) throw new Error('Λάθος κωδικός διαχειριστή'); hide(id); },
     };
@@ -63,7 +64,7 @@
     let bc = null; try { bc = new BroadcastChannel(key); } catch (e) {}
     const save = () => { try { localStorage.setItem(key, JSON.stringify({ qid: state.qid, phase: state.phase, opened: state.opened, answers: state.answers, hidden: [...state.hidden] })); } catch (e) {} };
     const apply = m => {
-      if (m.reset) { state.answers = []; state.hidden = new Set(); state.qid = null; emit({ kind: 'init' }); return; }
+      if (m.reset) { state.answers = m.scope === 'quiz' ? state.answers.filter(a => !/^z/.test(a.qid) && a.qid !== 'team') : []; if (m.scope !== 'quiz') state.hidden = new Set(); state.qid = null; state.phase = null; state.opened = {}; emit({ kind: 'reset' }); return; }
       if (m.kind === 'answer') addAnswer(m.row); else if (m.kind === 'question') setQ(m.qid, false, m.phase, m.opened); else if (m.kind === 'hidden') hide(m.id);
     };
     if (bc) bc.onmessage = e => { apply(e.data); save(); };
@@ -83,7 +84,7 @@
       async setQuestion(qid) { push({ kind: 'question', qid }); },
       async setStep(qid, phase) { const opened = { ...state.opened }; if (phase === 'open' || phase === 'race') opened[qid] = new Date().toISOString(); push({ kind: 'question', qid, phase, opened }); },
       async hide(id) { push({ kind: 'hidden', id }); },
-      reset() { push({ reset: true }); },
+      async reset(scope) { push({ reset: true, scope }); },
     };
   }
 

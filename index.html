@@ -253,6 +253,7 @@ async function answerQuiz(qid, k, btn) {
 
 P.on(ev => {
   if (ev.kind === 'status') $('liveTxt').textContent = ev.status === 'DEMO' ? 'δοκιμαστική λειτουργία' : ev.status === 'SUBSCRIBED' ? 'ζωντανά' : 'σύνδεση…';
+  if (ev.kind === 'reset') { location.reload(); return; }
   if (ev.kind === 'init' || ev.kind === 'question') render(false);
   if (ev.kind === 'answer' && ev.row.device === DEV) { if (isQuizStep(P.state.qid)) renderQuiz(true); else renderMine(); }
   if (ev.kind === 'answer' && ev.row.qid === 'team') { if (isQuizStep(P.state.qid)) renderQuiz(true); }

@@ -179,3 +179,24 @@ begin
   returning opened into o;
   return o;
 end $$;
+
+-- v3.2: reset δραστηριότητας (scope 'quiz' ή 'all'). Το epoch αλλάζει ώστε τα κινητά να ξαναφορτώσουν.
+alter table public.poll_state add column if not exists epoch int not null default 0;
+create or replace function public.poll_reset(p_session text, p_scope text, p_code text) returns boolean
+language plpgsql security definer set search_path = public, extensions as $$
+begin
+  if not public.poll_check_admin(p_session, p_code) then return false; end if;
+  if p_scope = 'quiz' then
+    delete from public.poll_answers where session = p_session and (qid like 'z%' or qid = 'team');
+    delete from public.poll_hidden h where h.session = p_session and not exists (select 1 from public.poll_answers a where a.id = h.answer_id);
+  else
+    delete from public.poll_answers where session = p_session;
+    delete from public.poll_hidden where session = p_session;
+    delete from public.poll_labels where session = p_session;
+  end if;
+  insert into public.poll_state(session, qid, phase, opened, epoch, updated_at) values (p_session, null, null, '{}'::jsonb, 1, now())
+    on conflict (session) do update set qid = null, phase = null, opened = '{}'::jsonb, epoch = public.poll_state.epoch + 1, updated_at = now();
+  return true;
+end $$;
+revoke all on function public.poll_reset(text, text, text) from public;
+grant execute on function public.poll_reset(text, text, text) to anon;

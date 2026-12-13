@@ -14,7 +14,7 @@ html,body{margin:0;height:100%;background:#121012;color:#fff;font-family:'Fira S
 #cv,#gl,#snow{position:absolute;inset:0;width:100%;height:100%;display:block}
 #snow{pointer-events:none;z-index:1}
 .band{position:absolute;z-index:3;left:0;right:0;top:0;height:6px;background:var(--red)}
-.top{position:absolute;z-index:3;left:0;right:0;top:6px;display:flex;align-items:center;gap:8px;padding:10px 16px;background:linear-gradient(180deg,#121012f2,#12101200);flex-wrap:wrap}
+.top{position:absolute;z-index:6;left:0;right:0;top:6px;display:flex;align-items:center;gap:8px;padding:10px 16px;background:linear-gradient(180deg,#121012f2,#12101200);flex-wrap:wrap}
 .logo{width:58px;height:32px}
 .logo svg{width:100%;height:100%}
 .top h1{margin:0;font-family:var(--mono);font-weight:700;font-size:20px;line-height:1}
@@ -163,6 +163,20 @@ body[data-mode=quiz] .qrc{transform:scale(.72);transform-origin:left bottom}
 body[data-sub=review] .qrc{display:none}
 .qz-review.all .qz-rgrid{gap:7px 12px}.qz-review.all .qz-ra{font-size:14px;padding:5px 9px;margin-top:6px}.qz-review.all .qz-rc{padding:8px 10px}
 #start .go .resume{margin-top:12px;background:transparent;border:1.5px solid var(--cream);color:var(--cream);font:700 15px var(--disp);text-transform:none;letter-spacing:0;padding:9px 16px}
+
+body.admin .grp.adm{display:flex}
+#resetModal{position:fixed;inset:0;z-index:20;background:#000a;display:none;place-items:center}
+#resetModal .rs{background:#1d171a;border:1px solid #ffffff2a;border-radius:16px;padding:22px 24px;width:min(520px,92vw);box-shadow:0 30px 80px #000}
+#resetModal h3{margin:0 0 8px;font:900 24px var(--disp)}
+#resetModal p{color:#d8ced2;margin:6px 0}
+#resetModal label{display:block;font:700 13px var(--mono);color:#d9a441;margin:12px 0 4px}
+#resetModal input{width:100%;padding:10px;border-radius:8px;border:1px solid #ffffff33;background:#0b0809;color:#fff;font:16px var(--mono)}
+.rsb{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.rsb button{background:#2a2125;color:#fff;border:1px solid #ffffff33;border-radius:10px;padding:12px;font:800 16px var(--disp);cursor:pointer;text-align:left}
+.rsb button small{display:block;font:500 12px var(--disp);color:#cfc4c8;margin-top:2px}
+.rsb button.danger{background:#7a1d3c;border-color:#c2365f}
+#rsErr{color:#ff9fb3;font-weight:700;min-height:20px;margin-top:8px}
+.rsc{margin-top:4px;background:transparent;border:0;color:#cfc4c8;text-decoration:underline;cursor:pointer;font:600 14px var(--disp)}
 #bSim{display:none}
 #rbar{position:absolute;z-index:4;left:0;top:0;height:6px;width:0;background:linear-gradient(90deg,#f1e9dd,#ffd166);transition:width .3s}
 body[data-viz=map] .ticker,body[data-viz=map] .legend{display:none!important}
@@ -177,6 +191,7 @@ body[data-viz=map] .ticker,body[data-viz=map] .legend{display:none!important}
   <div class="grp"><button data-v="atlas" class="on" title="πλήκτρο 1">✦ Γαλαξίας</button><button data-v="tree" title="πλήκτρο 2">🎄 Δέντρο</button><button data-v="map" title="πλήκτρο 3">◉ Χάρτης</button></div>
   <div class="grp"><button id="bPrev" title="←">◀</button><span id="qBtns" style="display:flex"></span><button id="bNext" title="→">▶</button></div>
   <div class="grp"><button id="bReplay" title="R: ξαναπαίζει την εξέλιξη από την αρχή">▶ Replay</button></div>
+  <div class="grp adm"><button id="bReset" title="Σβήνει τη δραστηριότητα των χρηστών">⟲ Reset</button></div>
   <div class="grp"><button id="bSnow" class="on" title="S">❄</button><button id="bFull" title="F">⛶</button><button id="bSim">▶ Προσομοίωση</button></div>
   <div class="sp"></div>
   <div class="chips"><span class="chip" id="st-data">…</span><span class="chip" id="st-ai">…</span></div>
@@ -186,6 +201,14 @@ body[data-viz=map] .ticker,body[data-viz=map] .legend{display:none!important}
 <div class="ticker" id="ticker"></div>
 <div class="legend" id="legend"></div>
 <div id="quiz"></div>
+<div id="resetModal"><div class="rs">
+  <h3>⟲ Reset δραστηριότητας</h3>
+  <p id="rsInfo"></p>
+  <p>Τι θέλεις να σβηστεί; Τα κινητά θα ξαναφορτώσουν μόνα τους και η οθόνη γυρίζει στην αρχή. <b>Δεν αναιρείται.</b></p>
+  <div id="rsCodeRow"><label>Κωδικός διαχειριστή</label><input id="rsCode" type="password" autocomplete="off"></div>
+  <div class="rsb"><button id="rsQuiz">Μόνο το quiz<small>ομάδες και απαντήσεις quiz</small></button><button id="rsAll" class="danger">Όλα<small>και οι απαντήσεις του κοινού</small></button></div>
+  <div id="rsErr"></div><button id="rsCancel" class="rsc">Ακύρωση</button>
+</div></div>
 <div class="qrc"><div class="h">📱 Απάντησε εδώ</div><div id="qr"></div><div class="u" id="url"></div></div>
 <div id="start"><div id="stickers"></div><div class="in">
   <div><div class="biglogo" data-logo></div><h2>Το κοινό<br><em>μιλάει</em> 🎄</h2><p>Σκάναρε τον κωδικό με το κινητό σου. Γράψε ό,τι θέλεις — το AI βάζει τις απαντήσεις σε ομάδες ζωντανά, εδώ στην οθόνη.</p>

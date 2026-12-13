@@ -12,7 +12,7 @@ let DPR = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight;
 const cv = $('cv'), ctx = cv.getContext('2d');
 
 /* ---------- Κατάσταση ---------- */
-const ST = { follow: false, qid: null, phase: null, opened: {}, answers: [], ids: new Set(), hidden: new Set(), cats: new Map(), extra: {}, mode: 'boot', admin: false, claude: false };
+const ST = { epoch: null, follow: false, qid: null, phase: null, opened: {}, answers: [], ids: new Set(), hidden: new Set(), cats: new Map(), extra: {}, mode: 'boot', admin: false, claude: false };
 const S = { xmas: true, viz: 'atlas', q: '', k: 0, born: new Map() };
 const Q = () => C.questions.find(q => q.id === ST.qid) || null;
 function names(qid) { const q = C.questions.find(x => x.id === qid); return q ? q.categories.map(c => c[0]).concat(ST.extra[qid] || []) : []; }
@@ -106,13 +106,14 @@ async function pollOnce() {
   const s = esc(SESSION);
   const rows = await sql(`select json_build_object(
     'a', coalesce((select json_agg(x) from (select id, qid, device, text, created_at from public.poll_answers where session='${s}' and created_at >= '${esc(lastTs)}' order by created_at limit 400) x), '[]'::json),
-    'q', (select json_build_object('qid', qid, 'phase', phase, 'opened', opened) from public.poll_state where session='${s}'),
+    'q', (select json_build_object('qid', qid, 'phase', phase, 'opened', opened, 'epoch', epoch) from public.poll_state where session='${s}'),
     'h', coalesce((select json_agg(answer_id) from public.poll_hidden where session='${s}'), '[]'::json),
     'l', coalesce((select json_agg(y) from (select answer_id, category, updated_at from public.poll_labels where session='${s}' and updated_at > '${esc(lastLbl)}' order by updated_at limit 3000) y), '[]'::json)) as j`);
   const j = rows[0] && (rows[0].j || rows[0].json_build_object || rows[0]);
   if (!j) return;
   setHidden(j.h || []);
-  const sq = j.q || {}; if (!ST.follow && sq.opened) ST.opened = sq.opened; if (!ST.follow) showResume(sq.qid ? sq : null);
+  const sq = j.q || {}; if (sq.epoch != null) { if (ST.epoch != null && sq.epoch !== ST.epoch) { ST.epoch = sq.epoch; localReset(); return; } ST.epoch = sq.epoch; }
+  if (!ST.follow && sq.opened) ST.opened = sq.opened; if (!ST.follow) showResume(sq.qid ? sq : null);
   if (ST.follow && sq.qid && (sq.qid !== ST.qid || (sq.phase || null) !== ST.phase || JSON.stringify(sq.opened || {}) !== JSON.stringify(ST.opened))) setStep(sq.qid, sq.phase, sq.opened || {});
   const a = j.a || []; if (a.length) { lastTs = a[a.length - 1].created_at; addAnswers(a, ST.mode === 'claude-live'); }
   const l = j.l || []; if (l.length) { lastLbl = l[l.length - 1].updated_at; let ch = false; l.forEach(r => { if (applyLabel(r.answer_id, r.category)) ch = true; }); if (ch) rebuildView(); }
@@ -149,6 +150,32 @@ async function writeHide(id) {
   else await window.Poll.backend.hide(id, params.get('admin') || '');
 }
 
+/* ---------- Reset δραστηριότητας ---------- */
+function localReset() {   // καθαρίζει τα πάντα τοπικά· ό,τι έμεινε στη βάση ξαναδιαβάζεται
+  ST.answers = []; ST.ids = new Set(); ST.hidden.clear(); ST.cats.clear(); ST.extra = {}; try { localStorage.removeItem(CACHE_KEY); } catch (e) {}
+  lastTs = '1970-01-01T00:00:00Z'; lastLbl = '1970-01-01T00:00:00Z';
+  ST.opened = {}; S.born.clear(); AT.nodes.clear(); AT.hubs.clear(); AT.key = ''; TR.clear(); VZ.cells = []; VZ.key = '';
+  ST.qid = '__'; ST.follow = true; setStep(null, null); rebuildView(); rebuildTicker(); renderQuizScreen(true); showResume(null);
+}
+function openReset() {
+  const m = $('resetModal'); m.style.display = 'grid'; $('rsCode').value = ''; $('rsErr').textContent = '';
+  $('rsCodeRow').style.display = ST.claude ? 'block' : 'none';
+  const n = ST.answers.length, nq = ST.answers.filter(a => /^z/.test(a.qid) || a.qid === 'team').length;
+  $('rsInfo').textContent = `Τώρα υπάρχουν ${n} απαντήσεις (${nq} από το quiz και τα ονόματα ομάδων).`;
+}
+async function doReset(scope) {
+  const err = $('rsErr'); err.textContent = '';
+  try {
+    if (ST.claude) {
+      const code = $('rsCode').value.trim(); if (!code) { err.textContent = 'Γράψε τον κωδικό διαχειριστή.'; return; }
+      const r = await sql(`select public.poll_reset('${esc(SESSION)}', '${scope === 'quiz' ? 'quiz' : 'all'}', '${esc(code)}') as ok`);
+      if (!r[0] || r[0].ok !== true) { err.textContent = 'Λάθος κωδικός.'; return; }
+      ST.epoch = (ST.epoch || 0) + 1;
+      $('resetModal').style.display = 'none'; localReset(); schedulePoll(0); return;
+    } else await window.Poll.backend.reset(scope === 'quiz' ? 'quiz' : 'all', params.get('admin') || '');
+    $('resetModal').style.display = 'none';
+  } catch (e) { err.textContent = 'Δεν έγινε: ' + (e.message || e.code || e); }
+}
 /* ---------- Αποθηκευμένες κατηγορίες (τις έγραψε ο Claude) ---------- */
 function applyLabel(id, category) {
   const a = ST.answers.find(x => x.id === id); if (!a || !category) return false;
@@ -230,6 +257,7 @@ function startPages() {
   else status('ai', 'ok', 'Κατηγορίες: Claude');
   P.on(ev => {
     if (ev.kind === 'init') { addAnswers(P.state.answers, false); P.state.labels.forEach((c, id) => applyLabel(id, c)); setHidden([...P.state.hidden]); if (VIEWER || ST.follow) setStep(P.state.qid, P.state.phase, P.state.opened); else { ST.opened = P.state.opened || {}; showResume(P.state.qid ? { qid: P.state.qid, phase: P.state.phase, opened: P.state.opened } : null); } rebuildView(); if (VIEWER && ST.qid) setTimeout(startReplay, 400); }
+    if (ev.kind === 'reset') { if (P.backend.mode === 'live') { location.reload(); return; } localReset(); addAnswers(P.state.answers, false); return; }
     if (ev.kind === 'label') { if (applyLabel(ev.row.answer_id, ev.row.category)) rebuildView(); }
     if (ev.kind === 'answer') addAnswers([ev.row], true);
     if (ev.kind === 'question' && !VIEWER && !ST.follow) { ST.opened = P.state.opened || {}; showResume(P.state.qid ? { qid: P.state.qid, phase: P.state.phase, opened: P.state.opened } : null); return; }
@@ -316,7 +344,7 @@ function setViz(v) {
   if (gl && window.THREE) { initGL(); glDirty = true; } RV.key = '';
 }
 document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => setViz(b.dataset.v));
-$('bReplay').onclick = startReplay; $('bPrev').onclick = () => stepQ(-1); $('bNext').onclick = () => stepQ(1);
+$('bReplay').onclick = startReplay; $('bReset').onclick = openReset; $('rsQuiz').onclick = () => doReset('quiz'); $('rsAll').onclick = () => doReset('all'); $('rsCancel').onclick = () => { $('resetModal').style.display = 'none'; }; $('bPrev').onclick = () => stepQ(-1); $('bNext').onclick = () => stepQ(1);
 $('bSnow').onclick = () => { S.xmas = !S.xmas; $('bSnow').classList.toggle('on', S.xmas); if (G.r) G.xmasBuilt = null; glDirty = true; };
 $('bFull').onclick = () => { try { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}); } catch (e) {} };
 addEventListener('keydown', e => {
