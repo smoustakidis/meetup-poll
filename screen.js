@@ -12,7 +12,7 @@ let DPR = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight;
 const cv = $('cv'), ctx = cv.getContext('2d');
 
 /* ---------- Κατάσταση ---------- */
-const ST = { qid: null, phase: null, opened: {}, answers: [], ids: new Set(), hidden: new Set(), cats: new Map(), extra: {}, mode: 'boot', admin: false, claude: false };
+const ST = { follow: false, qid: null, phase: null, opened: {}, answers: [], ids: new Set(), hidden: new Set(), cats: new Map(), extra: {}, mode: 'boot', admin: false, claude: false };
 const S = { xmas: true, viz: 'atlas', q: '', k: 0, born: new Map() };
 const Q = () => C.questions.find(q => q.id === ST.qid) || null;
 function names(qid) { const q = C.questions.find(x => x.id === qid); return q ? q.categories.map(c => c[0]).concat(ST.extra[qid] || []) : []; }
@@ -68,6 +68,7 @@ function addAnswers(rows, live) {
   if (added) { ST.answers.sort((a, b) => String(a.created_at).localeCompare(String(b.created_at))); rebuildView(); scheduleClassify(300); renderQuizScreen(); }
 }
 function setStep(qid, phase, opened) {
+  qid = qid || null;
   if (opened && typeof opened === 'object') ST.opened = opened;
   const changed = qid !== ST.qid || (phase || null) !== ST.phase; ST.phase = phase || null;
   if (qid !== ST.qid) setQuestion(qid);
@@ -111,7 +112,8 @@ async function pollOnce() {
   const j = rows[0] && (rows[0].j || rows[0].json_build_object || rows[0]);
   if (!j) return;
   setHidden(j.h || []);
-  const sq = j.q || {}; if (sq.qid && (sq.qid !== ST.qid || (sq.phase || null) !== ST.phase || JSON.stringify(sq.opened || {}) !== JSON.stringify(ST.opened))) setStep(sq.qid, sq.phase, sq.opened || {});
+  const sq = j.q || {}; if (!ST.follow && sq.opened) ST.opened = sq.opened; if (!ST.follow) showResume(sq.qid ? sq : null);
+  if (ST.follow && sq.qid && (sq.qid !== ST.qid || (sq.phase || null) !== ST.phase || JSON.stringify(sq.opened || {}) !== JSON.stringify(ST.opened))) setStep(sq.qid, sq.phase, sq.opened || {});
   const a = j.a || []; if (a.length) { lastTs = a[a.length - 1].created_at; addAnswers(a, ST.mode === 'claude-live'); }
   const l = j.l || []; if (l.length) { lastLbl = l[l.length - 1].updated_at; let ch = false; l.forEach(r => { if (applyLabel(r.answer_id, r.category)) ch = true; }); if (ch) rebuildView(); }
   ST.mode = 'claude-live';
@@ -126,10 +128,10 @@ function handleMcpError(e) {
   status('data', 'err', msg); console.warn('mcp', e);
 }
 async function writeStep(qid, phase) {
-  phase = phase || null;
+  phase = phase || null; qid = qid || null; ST.follow = true;
   if (!ST.claude && !params.get('admin') && window.Poll && window.Poll.backend.mode !== 'demo') { setStep(qid, phase); if (!isQuizStep(qid)) setTimeout(startReplay, 250); return; }   // θεατής: μόνο τοπικά
   if (ST.claude) {
-    const r = await sql(`insert into public.poll_state(session, qid, phase, opened, updated_at) values ('${esc(SESSION)}', '${esc(qid)}', ${phase ? `'${esc(phase)}'` : 'null'}, ${phase === 'open' || phase === 'race' ? `jsonb_build_object('${esc(qid)}', now())` : `'{}'::jsonb`}, now())
+    const r = await sql(`insert into public.poll_state(session, qid, phase, opened, updated_at) values ('${esc(SESSION)}', ${qid ? `'${esc(qid)}'` : 'null'}, ${phase ? `'${esc(phase)}'` : 'null'}, ${phase === 'open' || phase === 'race' ? `jsonb_build_object('${esc(qid)}', now())` : `'{}'::jsonb`}, now())
       on conflict (session) do update set qid = excluded.qid, phase = excluded.phase, updated_at = now(),
       opened = case when excluded.phase in ('open', 'race') then public.poll_state.opened || jsonb_build_object(excluded.qid, now()) else public.poll_state.opened end returning opened`);
     setStep(qid, phase, (r[0] && r[0].opened) || ST.opened);
@@ -222,14 +224,15 @@ async function classifyLocal(q, batch) {
 function startPages() {
   const P = window.Poll; if (!P) { status('data', 'err', 'Δεν φορτώθηκε η βάση'); return; }
   ST.admin = !!params.get('admin') || P.backend.mode === 'demo';
-  const VIEWER = !params.get('admin') && P.backend.mode === 'live';
+  const VIEWER = !params.get('admin') && P.backend.mode === 'live'; if (VIEWER) ST.follow = true;
   if (params.get('ai') === '1') window.Clusterer.loadAI(p => { if (p && p.status === 'progress' && /onnx/.test(p.file || '')) status('ai', 'busy', 'AI: φόρτωση ' + Math.round(p.progress || 0) + '%'); })
     .then(fn => { status('ai', fn ? 'ok' : 'err', fn ? 'Τοπικό AI ✓' : 'AI: μόνο λέξεις'); ST.cats.clear(); scheduleClassify(0); });
   else status('ai', 'ok', 'Κατηγορίες: Claude');
   P.on(ev => {
-    if (ev.kind === 'init') { addAnswers(P.state.answers, false); P.state.labels.forEach((c, id) => applyLabel(id, c)); setHidden([...P.state.hidden]); setStep(P.state.qid, P.state.phase, P.state.opened); rebuildView(); if (VIEWER && ST.qid) setTimeout(startReplay, 400); }
+    if (ev.kind === 'init') { addAnswers(P.state.answers, false); P.state.labels.forEach((c, id) => applyLabel(id, c)); setHidden([...P.state.hidden]); if (VIEWER || ST.follow) setStep(P.state.qid, P.state.phase, P.state.opened); else { ST.opened = P.state.opened || {}; showResume(P.state.qid ? { qid: P.state.qid, phase: P.state.phase, opened: P.state.opened } : null); } rebuildView(); if (VIEWER && ST.qid) setTimeout(startReplay, 400); }
     if (ev.kind === 'label') { if (applyLabel(ev.row.answer_id, ev.row.category)) rebuildView(); }
     if (ev.kind === 'answer') addAnswers([ev.row], true);
+    if (ev.kind === 'question' && !VIEWER && !ST.follow) { ST.opened = P.state.opened || {}; showResume(P.state.qid ? { qid: P.state.qid, phase: P.state.phase, opened: P.state.opened } : null); return; }
     if (ev.kind === 'question') { setStep(ev.qid, ev.phase, P.state.opened); if (VIEWER && !isQuizStep(ev.qid)) setTimeout(startReplay, 300); }
     if (ev.kind === 'opened') setStep(ST.qid, ST.phase, P.state.opened);
     if (ev.kind === 'hidden') setHidden([ev.id]);
@@ -277,6 +280,7 @@ function renderAdmin() {
   document.body.classList.toggle('admin', ST.admin);
   $('qBtns').textContent = '';
   const add = (label, title, qid, phase, sec) => { const b = document.createElement('button'); b.textContent = label; b.title = title; b.dataset.sec = sec; b.onclick = () => writeStep(qid, phase).catch(handleMcpError); $('qBtns').appendChild(b); };
+  add('⌂', 'Αρχική οθόνη με το QR', null, null, '');
   (C.flow || []).forEach(f => {
     if (f === 'quiz') { C.quiz.rounds.forEach((r, i) => add('Γ' + (i + 1), r.title + ': ' + r.subtitle, r.id, 'intro', 'r' + i)); add('🏆', 'Τελική κατάταξη', 'final', 'board', 'final'); return; }
     const st = window.POLL_STEP(f); if (st) add('Ε' + st.n + (st.parts.length > 1 ? 'αβγδε'[st.part] : ''), C.questions.find(q => q.id === f).text, f, null, f);
@@ -284,11 +288,25 @@ function renderAdmin() {
   markSection();
 }
 function sectionOf(qid) { if (!qid) return ''; if (qid === 'final' || qid === 'recap' || qid === C.quiz.tiebreaker.id) return 'final'; const i = window.QUIZ_Q(qid); if (i && !i.tb) return 'r' + i.ri; let m = /^[rb](\d)$/.exec(qid); if (m) return 'r' + (m[1] - 1); return qid; }
+function stepLabel(qid, phase) {
+  if (!qid) return 'αρχή'; const q = C.questions.find(x => x.id === qid); if (q) { const st = window.POLL_STEP(qid); return 'Ερώτηση ' + st.n + (st.parts.length > 1 ? 'αβγδε'[st.part] : ''); }
+  const r = /^r(\d)$/.exec(qid); if (r) return `Γύρος ${r[1]} · ${{ intro: 'εισαγωγή', race: 'αγώνας', review: 'απαντήσεις' }[phase] || ''}`;
+  const b = /^b(\d)$/.exec(qid); if (b) return `Κατάταξη γύρου ${b[1]}`; if (qid === 'final') return 'Τελική κατάταξη'; if (qid === 'recap') return 'Όλες οι απαντήσεις';
+  const z = window.QUIZ_Q(qid); if (z) return z.tb ? 'Tiebreaker' : `${z.round.title} · ερώτηση ${z.index + 1}`; return qid;
+}
+function showResume(db) {
+  const b = $('resume'); if (!b) return;
+  if (!db || ST.follow) { b.style.display = 'none'; return; }
+  b.style.display = 'inline-block'; b.textContent = '↻ Συνέχεια από εκεί που ήμασταν: ' + stepLabel(db.qid, db.phase);
+  b.onclick = () => { ST.follow = true; b.style.display = 'none'; setStep(db.qid, db.phase, db.opened || ST.opened); };
+}
 function markSection() { const s = sectionOf(ST.qid); document.querySelectorAll('#qBtns button').forEach(b => b.classList.toggle('on', b.dataset.sec === s)); }
 function stepQ(d) {
   const steps = window.POLL_STEPS(); let i = steps.findIndex(s => s.qid === ST.qid && (s.phase || null) === ST.phase);
   if (i < 0) i = steps.findIndex(s => s.qid === ST.qid);
-  let n = i < 0 ? 0 : i + d;
+  if (!ST.qid && d < 0) return;
+  if (i === 0 && d < 0) { writeStep(null, null).catch(handleMcpError); return; }
+  let n = !ST.qid ? 0 : i < 0 ? 0 : i + d;
   while (steps[n] && steps[n].kind === 'tb' && !tieAtTop()) n += d >= 0 ? 1 : -1;   // tiebreaker μόνο αν υπάρχει ισοπαλία
   n = Math.max(0, Math.min(steps.length - 1, n)); writeStep(steps[n].qid, steps[n].phase).catch(handleMcpError);
 }
