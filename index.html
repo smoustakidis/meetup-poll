@@ -195,7 +195,7 @@ function renderQuiz(force) {
   const team = myTeam();
   if (qid === 'bye') { const tr = el('div', 'big'); tr.innerHTML = TREE_SVG; tr.style.textAlign = 'center';
     const t = el('div', 'term'); t.innerHTML = '<span>$ git tag v2027</span><span>$ git push origin 2027</span><span class="ok">✓ Καλή χρονιά!</span>';
-    card.append(tr, el('h1', null, 'Καλά Χριστούγεννα! 🎄'), el('p', 'sub', 'Ευχαριστούμε που ήρθατε. Τα λέμε στο επόμενο meetup!'), t); card.style.textAlign = 'center'; return; }
+    card.append(tr, el('h1', null, 'Καλά Χριστούγεννα! 🎄'), el('p', 'sub', 'Ευχαριστούμε που παίξατε!'), t); card.style.textAlign = 'center'; return; }
   if (!team && (/^b\d$/.test(qid) || qid === 'final' || qid === 'recap')) { card.append(el('h1', null, '🏆 Κατάταξη'), el('p', 'sub', 'Δείτε την οθόνη 👀')); return; }
   // όνομα ομάδας (μία φορά)
   if (!team) {
