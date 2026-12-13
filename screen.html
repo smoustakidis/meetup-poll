@@ -3,354 +3,107 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Larissa Devs Meetup — Οθόνη</title>
+<title>Larissa Devs · Christmas poll — οθόνη</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Fira+Sans+Extra+Condensed:wght@600;800&family=Fira+Sans:ital,wght@0,400;0,600;0,700;1,500&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Fira+Sans+Extra+Condensed:wght@600;800&family=Fira+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--panel:#0f1c24d9;--line:#ffffff26;--text:#fff;--mute:#b4c6d2;--red:#ef3b36;--coral:#f47b6b;--steel:#9fc3d6;--disp:'Fira Sans Extra Condensed',sans-serif}
+:root{--panel:#0f1c24e6;--line:#ffffff24;--mute:#b4c6d2;--red:#ef3b36;--disp:'Fira Sans Extra Condensed',sans-serif}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;color:var(--text);font-family:'Fira Sans',system-ui,sans-serif;overflow:hidden}
-body{background:linear-gradient(160deg,#9db2c0 0%,#4e7387 26%,#2a4757 55%,#16232c 100%)}
-.ribbon{position:fixed;z-index:0;left:-5vw;top:0;width:60vw;height:25vh;background:linear-gradient(100deg,#e8302c 0%,#ef4a3f 55%,#f47b6bcc 85%,#f47b6b00 100%);transform:skewY(-3deg);transform-origin:0 0;box-shadow:0 20px 60px #0004}
-.band{position:fixed;z-index:0;left:24vw;top:0;bottom:0;width:15vw;background:linear-gradient(180deg,#ef3b3650,#ef3b3614 60%,transparent);pointer-events:none}
-#bgfx{position:fixed;inset:0;z-index:0;pointer-events:none}
-.app{position:relative;z-index:1;height:100%;display:grid;grid-template-rows:auto auto 1fr auto;gap:1.3vh;padding:1.6vh 1.6vw}
-header{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:2vw}
-.brand{display:flex;align-items:center;gap:1.2vw}
-.brand img{height:clamp(52px,6vw,112px)}
-.brand h1{margin:0;font-family:'Russo One',sans-serif;font-weight:400;font-size:clamp(22px,2.7vw,54px);text-transform:uppercase;line-height:.95}
-.brand .tag{display:inline-block;margin-top:.9vh;padding:.3vh .7vw;border:1.5px solid #ffffffcc;font-style:italic;font-weight:500;font-size:clamp(12px,1vw,19px)}
-.stats{display:flex;gap:2.4vw}
-.stat{text-align:center}
-.stat b{display:block;font-family:'Russo One',sans-serif;font-weight:400;font-size:clamp(32px,4.2vw,84px);line-height:1;text-shadow:0 4px 24px #0006}
-.stat span{color:#e6eef3;font-weight:600;font-size:clamp(12px,1vw,18px)}
+html,body{margin:0;height:100%;background:#0c161d;color:#fff;font-family:'Fira Sans',system-ui,sans-serif;overflow:hidden}
+#stage{position:absolute;inset:0}
+#cv,#gl,#snow{position:absolute;inset:0;width:100%;height:100%;display:block}
+#snow{pointer-events:none;z-index:1}
+.band{position:absolute;z-index:3;left:0;right:0;top:0;height:6px;background:var(--red)}
+.top{position:absolute;z-index:3;left:0;right:0;top:6px;display:flex;align-items:center;gap:12px;padding:10px 16px;background:linear-gradient(180deg,#0c161df2,#0c161d00);flex-wrap:wrap}
+.logo{width:54px;height:40px}
+.logo svg{width:100%;height:100%}
+.top h1{margin:0;font-family:'Russo One',sans-serif;font-weight:400;font-size:19px;text-transform:uppercase;line-height:1}
+.top h1 small{display:block;font-family:var(--disp);font-weight:600;text-transform:none;font-size:14px;color:var(--mute);margin-top:3px;letter-spacing:.03em}
+.grp{display:flex;background:#0f1c24;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.grp button{background:transparent;border:0;color:#dbe6ed;font:600 13px 'Fira Sans',sans-serif;padding:8px 11px;cursor:pointer;border-right:1px solid var(--line)}
+.grp button:last-child{border-right:0}
+.grp button.on{background:linear-gradient(135deg,#ef3b36,#f47b6b);color:#fff}
+.adm{display:none!important}
+body.admin .adm{display:flex!important}
+.sp{flex:1}
+.chips{display:flex;gap:6px;font-size:12px}
+.chip{padding:5px 8px;border-radius:3px;background:#0f1c24;border:1px solid var(--line);color:var(--mute)}
+.chip[data-s=ok]{color:#6fd3b5;border-color:#6fd3b555}
+.chip[data-s=err]{color:#ffb4a8;border-color:#ef3b3688;background:#3a1412}
+.chip[data-s=busy]{color:#ffd166}
+.qb{position:absolute;z-index:2;left:24px;top:92px;max-width:calc(100vw - 340px);pointer-events:none}
+.qb.swap{animation:qin .7s cubic-bezier(.2,.8,.2,1)}
+@keyframes qin{from{opacity:0;transform:translateY(-14px)}}
+.qb .n{display:inline-block;font-family:'Russo One';font-size:14px;background:var(--red);padding:3px 9px;border-radius:2px;margin-bottom:6px}
+.qb .t{font-family:var(--disp);font-weight:800;font-size:clamp(26px,3vw,54px);line-height:1.05;text-shadow:0 4px 30px #000c}
+.stat{position:absolute;z-index:2;right:22px;top:92px;text-align:right;pointer-events:none}
+.stat b{display:block;font-family:'Russo One';font-weight:400;font-size:clamp(40px,4.6vw,84px);line-height:1;color:#fff;text-shadow:0 0 30px #ef3b3688}
+.stat span{font-family:var(--disp);font-weight:600;font-size:16px;color:var(--mute);letter-spacing:.06em;text-transform:uppercase}
 .stat.bump b{animation:bump .5s}
-@keyframes bump{30%{transform:scale(1.18)}}
-.qr{display:flex;align-items:center;gap:1vw;background:linear-gradient(135deg,#ef3b36,#f47b6b);border-radius:4px;padding:1vh 1vw;box-shadow:0 10px 40px #0005}
-.qr .code{background:#fff;padding:7px;border-radius:2px;width:clamp(92px,8.2vw,165px);aspect-ratio:1}
-.qr .code img,.qr .code canvas{width:100%!important;height:auto!important;display:block}
-.qr .txt{font-family:var(--disp);font-weight:800;font-size:clamp(14px,1.25vw,24px);max-width:11vw;line-height:1.1}
-.qr .txt small{display:block;font-family:'Fira Sans',sans-serif;font-weight:600;font-size:.62em;margin-top:6px;word-break:break-all;opacity:.95}
-.question{display:flex;align-items:baseline;gap:1.2vw;padding:.4vh 0}
-.question .n{font-family:'Russo One',sans-serif;font-size:clamp(14px,1.3vw,24px);background:var(--red);padding:.2vh .7vw;border-radius:2px;flex:none}
-.question .t{font-family:var(--disp);font-weight:800;font-size:clamp(26px,3.3vw,64px);line-height:1.02;text-shadow:0 4px 30px #0007}
-.question.swap .t{animation:qin .7s cubic-bezier(.2,.8,.2,1)}
-@keyframes qin{from{opacity:0;transform:translateY(20px)}}
-main{display:grid;grid-template-columns:1.6fr 1fr;gap:1.2vw;min-height:0}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:1.3vh 1.1vw;position:relative;min-height:0;display:flex;flex-direction:column;backdrop-filter:blur(6px)}
-.panel h2{margin:0 0 .6vh;font-family:var(--disp);font-weight:800;font-size:clamp(15px,1.35vw,26px);display:flex;justify-content:space-between;align-items:baseline;text-transform:uppercase;letter-spacing:.03em}
-.panel h2 small{font-family:'Fira Sans',sans-serif;text-transform:none;letter-spacing:0;color:var(--mute);font-weight:600;font-size:.62em}
-#viz{flex:1;min-height:0;width:100%;display:block;overflow:visible}
-#themes{flex:1;position:relative;min-height:0}
-.th{position:absolute;left:0;right:0;display:grid;grid-template-columns:2.1em 1fr auto;gap:.7vw;align-items:center;transition:transform .8s cubic-bezier(.2,.8,.2,1),opacity .5s}
-.th .rk{font-family:'Russo One',sans-serif;font-size:clamp(14px,1.2vw,22px);text-align:center;color:var(--mute)}
-.th .bd{position:relative;padding:.55vh .7vw;border-radius:3px;overflow:hidden}
-.th .bar{position:absolute;inset:0;width:0;opacity:.55;border-radius:3px;transition:width .9s cubic-bezier(.2,.8,.2,1)}
-.th .lb{position:relative;font-weight:700;font-size:clamp(13px,1.12vw,21px);line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.th .kw{position:relative;margin-top:.3vh;display:flex;gap:.4vw;flex-wrap:wrap}
-.th .kw span{font-size:clamp(10px,.8vw,15px);padding:0 .45vw;border:1px solid #ffffff55;border-radius:2px;color:#e8f0f4}
-.th .ct{font-family:'Russo One',sans-serif;font-size:clamp(16px,1.6vw,30px)}
-.empty{position:absolute;inset:0;display:grid;place-items:center;color:#e6eef3;font-size:clamp(14px,1.2vw,22px);text-align:center;padding:0 3vw;line-height:1.4}
-.newcard{position:absolute;left:50%;bottom:5%;transform:translateX(-50%);max-width:70%;background:#fff;color:#16232c;padding:1vh 1.2vw;border-radius:3px;border-left:6px solid var(--red);font-weight:700;font-size:clamp(14px,1.4vw,26px);box-shadow:0 18px 50px #0007;animation:card 3.2s forwards;pointer-events:none;text-align:center}
-@keyframes card{0%{opacity:0;transform:translate(-50%,16px) scale(.9)}10%{opacity:1;transform:translate(-50%,0) scale(1)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-10px) scale(.96)}}
-footer{display:flex;margin-right:0;gap:.8vw;overflow:hidden;height:clamp(28px,3.4vh,46px);align-items:center;mask-image:linear-gradient(90deg,#000 80%,transparent)}
-.pill{flex:none;background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--red);border-radius:2px;padding:.45vh .8vw;font-size:clamp(12px,1vw,19px);white-space:nowrap;animation:slide .6s cubic-bezier(.2,.8,.2,1);max-width:32vw;overflow:hidden;text-overflow:ellipsis}
-.pill .x{display:none;margin-left:8px;cursor:pointer;opacity:.6}
-body.admin .pill .x{display:inline}
-body.admin footer{margin-right:min(420px,30vw)}
-@keyframes slide{from{opacity:0;transform:translateX(-30px)}}
-.admin-bar{position:fixed;right:12px;bottom:12px;z-index:5;display:none;gap:6px;align-items:center;background:#0d1820ee;border:1px solid var(--line);border-radius:4px;padding:6px;font-size:13px;opacity:.35;transition:opacity .3s}
-.admin-bar:hover{opacity:1}
-body.admin .admin-bar{display:flex}
-.admin-bar button{background:#1d2c36;border:1px solid var(--line);color:#fff;border-radius:3px;padding:6px 10px;font:inherit;cursor:pointer}
-.admin-bar button.on{background:var(--red);border-color:#fff}
-.admin-bar .ai{color:var(--mute);padding:0 6px}
-.ctrl{position:fixed;top:10px;right:10px;z-index:5;display:flex;gap:6px;opacity:0;transition:opacity .3s}
-body:hover .ctrl{opacity:1}
-.ctrl button{background:#0d1820;border:1px solid var(--line);color:#fff;border-radius:3px;padding:6px 10px;font:inherit;font-size:13px;cursor:pointer}
-.mode{font-size:clamp(10px,.75vw,14px);padding:2px 8px;border-radius:2px;background:#0006;margin-left:8px;font-style:normal;vertical-align:middle}
-.start{position:fixed;inset:0;z-index:2;display:grid;place-items:center;text-align:center}
-.start .big{font-family:var(--disp);font-weight:800;font-size:clamp(28px,4vw,76px);line-height:1.05}
-.start img.logo{height:clamp(80px,10vw,180px);margin-bottom:2vh}
-.start .q2{background:#fff;padding:12px;border-radius:3px;width:clamp(200px,20vw,380px);margin:2vh auto 0}
-.start .q2 img,.start .q2 canvas{width:100%!important;height:auto!important}
-svg text{font-family:'Fira Sans',sans-serif}
+@keyframes bump{40%{transform:scale(1.18);color:#ffd166}}
+.qrc{position:absolute;z-index:2;left:18px;bottom:18px;background:#fff;color:#16232c;padding:10px 10px 8px;border-radius:4px;border-top:5px solid var(--red);box-shadow:0 18px 50px #0008;text-align:center}
+.qrc #qr img,.qrc #qr canvas{width:150px!important;height:150px!important;display:block}
+.qrc div.u{font:700 12px 'Fira Sans';margin-top:6px;max-width:150px;word-break:break-all}
+.qrc div.h{font-family:var(--disp);font-weight:800;font-size:15px;text-transform:uppercase;margin-bottom:6px}
+.legend{position:absolute;z-index:2;right:16px;bottom:16px;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:10px 12px;min-width:250px;max-width:340px;display:none}
+.legend h4{margin:0 0 6px;font-family:var(--disp);font-weight:800;text-transform:uppercase;letter-spacing:.04em;font-size:14px;color:var(--mute)}
+.legend div.r{display:grid;grid-template-columns:12px 1fr auto;gap:8px;align-items:center;font-size:14px;padding:2px 0}
+.legend i{width:12px;height:12px;border-radius:50%}
+.legend b{font-family:'Russo One';font-weight:400}
+.ticker{position:absolute;z-index:2;right:16px;top:200px;width:300px;display:flex;flex-direction:column;gap:6px;max-height:calc(100vh - 520px);overflow:hidden}
+.pill{background:#0f1c24d9;border:1px solid var(--line);border-left:3px solid var(--red);padding:6px 9px;border-radius:3px;font-size:13.5px;animation:pin .5s;display:flex;gap:6px;align-items:flex-start}
+.pill .x{margin-left:auto;cursor:pointer;color:#ffb4a8;padding:0 4px}
+@keyframes pin{from{opacity:0;transform:translateX(30px)}}
+@media (max-width:1000px){.ticker{display:none}.qb{max-width:calc(100vw - 180px)}}
+.card{position:absolute;z-index:4;left:50%;bottom:9%;transform:translateX(-50%);background:#fff;color:#16232c;border-left:6px solid var(--red);padding:10px 18px;border-radius:3px;font-weight:700;font-size:clamp(16px,1.6vw,28px);box-shadow:0 18px 50px #000a;animation:card 2.6s forwards;pointer-events:none;max-width:80vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@keyframes card{0%{opacity:0;transform:translate(-50%,16px)}12%{opacity:1;transform:translate(-50%,0)}75%{opacity:1}100%{opacity:0}}
+#start{position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,#14283add,#060b10f2)}
+#start .in{display:flex;gap:48px;align-items:center;padding:30px}
+#start h2{margin:0 0 10px;font-family:var(--disp);font-weight:800;font-size:clamp(30px,4vw,64px);text-transform:uppercase;line-height:1}
+#start h2 em{font-style:normal;color:var(--red)}
+#start p{font-family:var(--disp);font-weight:600;font-size:clamp(18px,1.8vw,28px);color:#dbe6ed;max-width:520px;line-height:1.25}
+#start .qbig{background:#fff;padding:16px;border-radius:6px;border-top:8px solid var(--red)}
+#start .qbig img,#start .qbig canvas{width:min(34vw,360px)!important;height:auto!important;display:block}
+#start .go{margin-top:18px;display:none}
+body.admin #start .go{display:block}
+#start .go button{font:800 20px var(--disp);background:var(--red);color:#fff;border:0;padding:12px 22px;border-radius:3px;cursor:pointer;text-transform:uppercase;letter-spacing:.04em}
+#bSim{display:none}
 </style>
 </head>
 <body>
-<div class="ribbon"></div><div class="band"></div><canvas id="bgfx"></canvas>
-<div class="ctrl"><button id="bFull">⛶ Πλήρης οθόνη</button><button id="bSim" style="display:none">▶ Προσομοίωση κοινού</button><button id="bReset" style="display:none">↺ Καθάρισμα</button></div>
-<div class="admin-bar" id="adminBar"><button id="bPrev" title="Προηγούμενη (←)">◀</button><span id="qBtns" style="display:flex;gap:4px"></span><button id="bNext" title="Επόμενη (→)">▶</button><span class="ai" id="aiTxt">AI: —</span></div>
-<div class="app" id="app">
-  <header>
-    <div class="brand"><img src="logo.svg" alt="Larissa Devs"><div><h1 id="title"></h1><span class="tag">Γράψε από το κινητό · το AI ομαδοποιεί ζωντανά</span><span class="mode" id="mode">σύνδεση…</span></div></div>
-    <div class="stats">
-      <div class="stat" id="stA"><b id="nAns">0</b><span>απαντήσεις</span></div>
-      <div class="stat" id="stC"><b id="nCl">0</b><span>ομάδες</span></div>
-      <div class="stat" id="stP"><b id="nPeople">0</b><span>συμμετέχοντες</span></div>
-    </div>
-    <div class="qr"><div class="code" id="qr"></div><div class="txt">Σκάναρε &amp; απάντησε<small id="url"></small></div></div>
-  </header>
-  <div class="question" id="qBox"><span class="n" id="qNum"></span><span class="t" id="qText"></span></div>
-  <main>
-    <section class="panel"><h2>Τι απαντάμε <small id="vizSub"></small></h2><svg id="viz"></svg><div class="empty" id="vizEmpty">Οι απαντήσεις σας θα εμφανιστούν εδώ και θα μπουν σε ομάδες 📱</div></section>
-    <section class="panel"><h2>Κύρια θέματα <small>η πιο αντιπροσωπευτική απάντηση κάθε ομάδας</small></h2><div id="themes"><div class="empty" id="thEmpty">Περιμένουμε τις πρώτες απαντήσεις…</div></div></section>
-  </main>
-  <footer id="ticker"></footer>
+<div id="stage"><canvas id="cv"></canvas><canvas id="gl" style="display:none"></canvas><canvas id="snow"></canvas></div>
+<div class="band"></div>
+<div class="top">
+  <div class="logo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="40 20 340 240" fill="#fff">
+  <polygon points="148,60 148,88 102,106 148,124 148,152 64,116 64,96"/>
+  <polygon points="214,32 266,32 210,180 158,180"/>
+  <polygon points="272,60 356,96 356,116 272,152 272,124 318,106 272,88"/>
+  <text x="210" y="240" text-anchor="middle" font-family="Roboto, Arial, Helvetica, sans-serif" font-weight="700" font-size="46">Larissa Devs</text>
+</svg>
+</div><h1><span id="title">Larissa Devs Meetup</span><small id="sub"></small></h1>
+  <div class="grp"><button data-v="sphere" title="πλήκτρο 1">🔮 Χιονόμπαλα</button><button data-v="tree" class="on" title="πλήκτρο 2">🎄 Δέντρο</button><button data-v="reveal" title="πλήκτρο 3">🎆 Αποκάλυψη</button></div>
+  <div class="grp adm"><button id="bPrev" title="←">◀</button><span id="qBtns" style="display:flex"></span><button id="bNext" title="→">▶</button></div>
+  <div class="grp"><button id="bSnow" class="on" title="S">❄</button><button id="bFull" title="F">⛶</button><button id="bSim">▶ Προσομοίωση</button></div>
+  <div class="sp"></div>
+  <div class="chips"><span class="chip" id="st-data">…</span><span class="chip" id="st-ai">…</span></div>
 </div>
-<div class="start" id="start" style="display:none"><div><img class="logo" src="logo.svg" alt="Larissa Devs"><div class="big">Ξεκινάμε σε λίγο!</div><p style="font-size:clamp(14px,1.4vw,26px)">Σκάναρε το QR με το κινητό σου</p><div class="q2" id="qr2"></div></div></div>
+<div class="qb" id="qBox"><div class="n" id="qNum"></div><div class="t" id="qText"></div></div>
+<div class="stat" id="stA"><b id="nAns">0</b><span>απαντήσεις</span></div>
+<div class="ticker" id="ticker"></div>
+<div class="legend" id="legend"></div>
+<div class="qrc"><div class="h">📱 Απάντησε εδώ</div><div id="qr"></div><div class="u" id="url"></div></div>
+<div id="start"><div class="in">
+  <div><h2>Το κοινό<br><em>μιλάει</em> 🎄</h2><p>Σκάναρε τον κωδικό με το κινητό σου. Γράψε ό,τι θέλεις — το AI βάζει τις απαντήσεις σε ομάδες ζωντανά, εδώ στην οθόνη.</p>
+  <div class="go"><button onclick="stepQ(0)">▶ Ξεκινάμε με την 1η ερώτηση</button></div></div>
+  <div class="qbig" id="qr2"></div>
+</div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="config.js"></script>
 <script src="app.js"></script>
 <script src="cluster.js"></script>
-<script>
-const P = window.Poll, C = P.C, S = P.state, CL = window.Clusterer;
-const $ = id => document.getElementById(id);
-const params = new URLSearchParams(location.search);
-const ADMIN = params.get('admin') || '';
-const isAdmin = !!ADMIN || P.backend.mode === 'demo';
-if (isAdmin) document.body.classList.add('admin');
-$('title').textContent = C.title;
-const COLORS = ['#ef3b36', '#7fb6d1', '#f47b6b', '#cfe3ee', '#ff9a5c', '#4e9fc4', '#f6b3a8', '#b8d4e3', '#e85d75', '#9fd1c8'];
-
-/* ---------- QR ---------- */
-const url = P.phoneUrl();
-$('url').textContent = url.replace(/^https?:\/\//, '');
-try { new QRCode($('qr'), { text: url, width: 256, height: 256, correctLevel: QRCode.CorrectLevel.M }); new QRCode($('qr2'), { text: url, width: 384, height: 384, correctLevel: QRCode.CorrectLevel.M }); } catch (e) {}
-
-/* ---------- AI ---------- */
-if (params.get('ai') !== '0') CL.loadAI(p => { if (p && p.status === 'progress' && p.file && /onnx/.test(p.file)) $('aiTxt').textContent = 'AI: φόρτωση ' + Math.round(p.progress || 0) + '%'; })
-  .then(fn => { $('aiTxt').textContent = fn ? 'AI ✓' : 'AI: μόνο λέξεις'; scheduleCluster(0); });
-else $('aiTxt').textContent = 'AI: μόνο λέξεις';
-
-/* ---------- Ομαδοποίηση ---------- */
-let clusters = [], clusterIds = 0;
-const clusterMeta = new Map();
-function currentAnswers() { return S.answers.filter(a => a.qid === S.qid && !S.hidden.has(a.id)); }
-let clT = null, running = false, again = false;
-function scheduleCluster(ms = 700) { clearTimeout(clT); clT = setTimeout(runCluster, ms); }
-async function runCluster() {
-  if (running) { again = true; return; }
-  running = true;
-  try {
-    const qidAt = S.qid, items = currentAnswers().map(a => ({ id: a.id, text: a.text })), q = P.question(qidAt);
-    const res = await CL.cluster(items, { question: q ? q.text : '' });
-    if (qidAt === S.qid) {
-      const used = new Set();
-      for (const c of res) {
-        let best = null, bs = 0.25;
-        for (const p of clusters) { if (used.has(p.sid)) continue; const inter = c.ids.filter(i => p.ids.includes(i)).length; const j = inter / (c.ids.length + p.ids.length - inter); if (j > bs) { bs = j; best = p; } }
-        if (best) { c.sid = best.sid; used.add(best.sid); } else { c.sid = 'c' + (++clusterIds); clusterMeta.set(c.sid, { color: COLORS[(clusterIds - 1) % COLORS.length] }); }
-        if (c.misc) clusterMeta.get(c.sid).color = '#8a9aa5';
-      }
-      clusters = res; render();
-    }
-  } catch (e) { console.error(e); }
-  running = false; if (again) { again = false; scheduleCluster(200); }
-}
-
-/* ---------- Οπτικοποίηση ---------- */
-const svg = d3.select('#viz'), gC = svg.append('g'), gL = svg.append('g'), gT = svg.append('g');
-function wrap(text, maxChars, maxLines) {
-  const words = String(text).split(/\s+/), lines = []; let cur = '';
-  for (const w of words) { if ((cur + ' ' + w).trim().length > maxChars && cur) { lines.push(cur); cur = w; } else cur = (cur + ' ' + w).trim(); }
-  if (cur) lines.push(cur);
-  if (lines.length > maxLines) { lines.length = maxLines; lines[maxLines - 1] = lines[maxLines - 1].slice(0, Math.max(1, maxChars - 1)) + '…'; }
-  return lines.map(l => l.length > maxChars + 2 ? l.slice(0, maxChars) + '…' : l);
-}
-const prevPos = new Map();
-function layoutGroups(groups, W, H) {
-  const n = groups.reduce((a, g) => a + g.leaves.length, 0);
-  if (!n || W <= 0 || H <= 0) return { cl: [], leaves: [] };
-  const rl = Math.max(9, Math.min(62, Math.sqrt(W * H * 0.36 / (n * Math.PI))));
-  const LBL = 40;
-  for (const g of groups) {
-    g.nodes = g.leaves.map(l => ({ data: l, r: rl }));
-    d3.packSiblings(g.nodes); const e = d3.packEnclose(g.nodes);
-    g.nodes.forEach(nd => { nd.dx = nd.x - e.x; nd.dy = nd.y - e.y; });
-    g.r = e.r + Math.max(6, rl * 0.35);
-    const p = prevPos.get(g.sid); g.x = p ? p.x : W / 2 + (Math.random() - 0.5) * W * 0.4; g.y = p ? p.y : H / 2 + (Math.random() - 0.5) * H * 0.4;
-  }
-  const sim = d3.forceSimulation(groups).force('x', d3.forceX(W / 2).strength(0.012)).force('y', d3.forceY(H / 2 + LBL / 2).strength(0.12))
-    .force('c', d3.forceCollide(g => g.r + 10).strength(1).iterations(4)).stop();
-  for (let i = 0; i < 300; i++) sim.tick();
-  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
-  for (const g of groups) { x0 = Math.min(x0, g.x - g.r); x1 = Math.max(x1, g.x + g.r); y0 = Math.min(y0, g.y - g.r - LBL); y1 = Math.max(y1, g.y + g.r); }
-  const sc = Math.min(1.6, (W - 20) / (x1 - x0), (H - 20) / (y1 - y0)), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
-  const cl = [], leaves = [];
-  for (const g of groups) {
-    const gx = W / 2 + (g.x - cx) * sc, gy = H / 2 + (g.y - cy) * sc;
-    prevPos.set(g.sid, { x: g.x, y: g.y });
-    const node = { data: { sid: g.sid, c: g.c }, x: gx, y: gy, r: g.r * sc, children: g.nodes };
-    cl.push(node);
-    g.nodes.forEach(nd => leaves.push({ data: nd.data, x: gx + nd.dx * sc, y: gy + nd.dy * sc, r: nd.r * sc }));
-  }
-  return { cl, leaves };
-}
-const colorOf = sid => (clusterMeta.get(sid) || { color: '#8a9aa5' }).color;
-function render() {
-  const box = $('viz').getBoundingClientRect(), W = box.width, H = box.height;
-  const answers = currentAnswers(), byId = new Map(answers.map(a => [a.id, a]));
-  $('vizEmpty').style.display = answers.length ? 'none' : 'grid';
-  const groups = clusters.map(c => ({ sid: c.sid, c, leaves: c.ids.filter(i => byId.has(i)).map(i => ({ id: i, text: byId.get(i).text, sid: c.sid })) })).filter(g => g.leaves.length);
-  const { cl, leaves } = layoutGroups(groups, W, H);
-  const T = d3.transition().duration(1000).ease(d3.easeCubicInOut);
-  gC.selectAll('g.cl').data(cl, d => d.data.sid).join(
-    en => { const g = en.append('g').attr('class', 'cl').attr('transform', d => `translate(${d.x},${d.y})`).style('opacity', 0); g.append('circle').attr('r', 0); return g; },
-    up => up, ex => ex.transition(T).style('opacity', 0).remove())
-    .call(g => g.transition(T).style('opacity', 1).attr('transform', d => `translate(${d.x},${d.y})`))
-    .select('circle').transition(T).attr('r', d => d.r)
-    .attr('fill', d => colorOf(d.data.sid) + '26').attr('stroke', d => colorOf(d.data.sid)).attr('stroke-width', 2);
-  const showText = leaves.length && leaves[0].r > 30;
-  const lg = gL.selectAll('g.lf').data(leaves, d => d.data.id).join(
-    en => { const g = en.append('g').attr('class', 'lf').attr('transform', d => `translate(${d.x},${d.y - 40}) scale(0.1)`);
-      g.append('circle').attr('r', d => d.r); g.append('text').attr('text-anchor', 'middle').attr('fill', '#16232c').attr('font-weight', 700); return g; },
-    up => up, ex => ex.transition(T).attr('transform', d => `translate(${d.x},${d.y}) scale(0)`).remove());
-  lg.transition(T).attr('transform', d => `translate(${d.x},${d.y}) scale(1)`);
-  lg.select('circle').transition(T).attr('r', d => d.r).attr('fill', d => colorOf(d.data.sid)).attr('fill-opacity', .92);
-  lg.select('text').each(function (d) {
-    const t = d3.select(this); t.selectAll('tspan').remove();
-    if (!showText) return;
-    const fs = Math.max(9, Math.min(15, d.r / 3.4)), lines = wrap(d.data.text, Math.max(6, Math.floor(d.r * 1.55 / (fs * 0.55))), 3);
-    t.attr('font-size', fs);
-    lines.forEach((ln, i) => t.append('tspan').attr('x', 0).attr('dy', i === 0 ? -(lines.length - 1) * fs * 0.55 + fs * 0.35 : fs * 1.1).text(ln));
-  });
-  const big = cl.filter(d => d.r > 26);
-  gT.selectAll('g.lb').data(big, d => d.data.sid).join(
-    en => { const g = en.append('g').attr('class', 'lb').style('opacity', 0).attr('transform', d => `translate(${d.x},${d.y - d.r})`); g.append('rect'); g.append('text').attr('text-anchor', 'middle').attr('font-weight', 800).attr('fill', '#fff'); return g; },
-    up => up, ex => ex.remove())
-    .each(function (d) {
-      const g = d3.select(this), fs = Math.max(13, Math.min(22, d.r / 4.5));
-      const label = d.data.c.misc ? 'Διάφορα' : d.data.c.label;
-      const lines = wrap(label, Math.max(14, Math.floor(Math.max(d.r * 1.9, 150) / (fs * 0.52))), 2);
-      const t = g.select('text').attr('font-size', fs); t.selectAll('tspan').remove();
-      lines.forEach((ln, i) => t.append('tspan').attr('x', 0).attr('dy', i ? fs * 1.1 : 0).text(ln));
-      const n = d.children ? d.children.length : 0;
-      t.append('tspan').attr('x', 0).attr('dy', fs * 1.15).attr('font-size', fs * 0.8).attr('fill', '#ffd9d2').text(n + (n === 1 ? ' απάντηση' : ' απαντήσεις'));
-      const bb = this.querySelector('text').getBBox();
-      g.select('rect').attr('x', bb.x - 8).attr('y', bb.y - 4).attr('width', bb.width + 16).attr('height', bb.height + 8).attr('rx', 3).attr('fill', '#0d1820e6').attr('stroke', colorOf(d.data.sid));
-    })
-    .transition(T).style('opacity', 1).attr('transform', d => `translate(${d.x},${d.y - d.r})`);
-  renderThemes(byId);
-  renderStats();
-}
-
-/* ---------- Κύρια θέματα ---------- */
-const thEls = new Map();
-function renderThemes(byId) {
-  const box = $('themes'), list = clusters.map(c => ({ ...c, n: c.ids.filter(i => byId.has(i)).length })).filter(c => c.n).slice(0, 8);
-  $('thEmpty').style.display = list.length ? 'none' : 'grid';
-  const rowH = Math.min(box.clientHeight / Math.max(6, list.length), 96), max = Math.max(1, ...list.map(c => c.n));
-  const keep = new Set(list.map(c => c.sid));
-  for (const [id, el] of thEls) if (!keep.has(id)) { el.style.opacity = 0; setTimeout(() => { if (!keep.has(id) && thEls.get(id) === el) { el.remove(); thEls.delete(id); } }, 500); }
-  list.forEach((c, i) => {
-    let el = thEls.get(c.sid);
-    if (!el) {
-      el = document.createElement('div'); el.className = 'th';
-      el.innerHTML = '<div class="rk"></div><div class="bd"><div class="bar"></div><div class="lb"></div><div class="kw"></div></div><div class="ct"></div>';
-      el.style.transform = `translateY(${box.clientHeight}px)`; box.appendChild(el); thEls.set(c.sid, el); el.getBoundingClientRect();
-    }
-    const col = colorOf(c.sid);
-    el.style.opacity = 1; el.style.height = rowH + 'px'; el.style.transform = `translateY(${i * rowH}px)`;
-    el.querySelector('.rk').textContent = '#' + (i + 1);
-    el.querySelector('.lb').textContent = c.misc ? 'Διάφορα' : c.label;
-    const kw = el.querySelector('.kw'); kw.textContent = ''; c.keywords.forEach(k => { const s = document.createElement('span'); s.textContent = k; kw.appendChild(s); });
-    el.querySelector('.ct').textContent = c.n;
-    const bar = el.querySelector('.bar'); bar.style.background = `linear-gradient(90deg, ${col}, ${col}55)`; bar.style.width = (c.n / max * 100) + '%';
-  });
-}
-
-/* ---------- Αριθμοί, ερώτηση, ticker ---------- */
-function bump(id) { const e = $(id); e.classList.remove('bump'); e.getBoundingClientRect(); e.classList.add('bump'); }
-function setNum(id, stat, v) { if ($(id).textContent !== String(v)) { $(id).textContent = v; bump(stat); } }
-function renderStats() {
-  const a = currentAnswers();
-  const real = clusters.filter(c => !c.misc && c.ids.length > 1).length;
-  setNum('nAns', 'stA', a.length);
-  setNum('nCl', 'stC', a.length ? Math.max(real, Math.min(1, clusters.length)) : 0);
-  setNum('nPeople', 'stP', new Set(S.answers.map(x => x.device)).size);
-  $('vizSub').textContent = a.length ? `${new Set(a.map(x => x.device)).size} άτομα απάντησαν` : '';
-}
-function rebuildTicker() { $('ticker').textContent = ''; currentAnswers().slice(-10).forEach(pill); }
-function renderQuestion() {
-  const q = P.question(S.qid), idx = C.questions.findIndex(x => x.id === S.qid);
-  $('start').style.display = q ? 'none' : 'grid';
-  $('app').style.visibility = q ? 'visible' : 'hidden';
-  if (q) { $('qNum').textContent = `${idx + 1}/${C.questions.length}`; $('qText').textContent = q.text; $('qBox').classList.remove('swap'); $('qBox').getBoundingClientRect(); $('qBox').classList.add('swap'); }
-  document.querySelectorAll('#qBtns button').forEach(b => b.classList.toggle('on', b.dataset.q === S.qid));
-  clusters = []; gC.selectAll('*').remove(); gL.selectAll('*').remove(); gT.selectAll('*').remove();
-  thEls.forEach(e => e.remove()); thEls.clear();
-  rebuildTicker(); render(); scheduleCluster(50);
-}
-function pill(a) {
-  const d = document.createElement('div'); d.className = 'pill'; d.textContent = '💬 ' + a.text;
-  const x = document.createElement('span'); x.className = 'x'; x.textContent = '✕'; x.title = 'Απόκρυψη από την οθόνη';
-  x.onclick = () => P.backend.hide(a.id, ADMIN).catch(e => alertBar(e.message));
-  d.appendChild(x); $('ticker').prepend(d); while ($('ticker').children.length > 10) $('ticker').lastChild.remove();
-}
-function newCard(text) {
-  const panel = $('viz').parentElement, c = document.createElement('div'); c.className = 'newcard'; c.textContent = text;
-  panel.appendChild(c); setTimeout(() => c.remove(), 3300);
-}
-function alertBar(t) { $('aiTxt').textContent = '⚠ ' + t; }
-
-P.on(ev => {
-  if (ev.kind === 'init' || ev.kind === 'question') renderQuestion();
-  if (ev.kind === 'status') $('mode').textContent = ev.status === 'DEMO' ? 'δοκιμαστική λειτουργία' : ev.status === 'SUBSCRIBED' ? '● ζωντανά' : 'σύνδεση…';
-  if (ev.kind === 'answer') { if (ev.row.qid === S.qid) { pill(ev.row); newCard(ev.row.text); scheduleCluster(); } renderStats(); }
-  if (ev.kind === 'hidden') { rebuildTicker(); scheduleCluster(100); }
-});
-new ResizeObserver(() => { if (clusters.length) render(); }).observe($('viz'));
-
-/* ---------- Διαχείριση ---------- */
-C.questions.forEach((q, i) => { const b = document.createElement('button'); b.textContent = 'Ε' + (i + 1); b.title = q.text; b.dataset.q = q.id; b.onclick = () => setQ(q.id); $('qBtns').appendChild(b); });
-function setQ(qid) { P.backend.setQuestion(qid, ADMIN).catch(e => alertBar(e.message)); }
-function step(d) { const i = C.questions.findIndex(q => q.id === S.qid); const n = i < 0 ? 0 : Math.max(0, Math.min(C.questions.length - 1, i + d)); setQ(C.questions[n].id); }
-$('bPrev').onclick = () => step(-1); $('bNext').onclick = () => step(1);
-document.addEventListener('keydown', e => { if (!isAdmin) return; if (e.key === 'ArrowRight' || e.key === 'PageDown') step(1); if (e.key === 'ArrowLeft' || e.key === 'PageUp') step(-1); });
-$('bFull').onclick = () => { try { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}); } catch (e) {} };
-
-/* ---------- Φόντο: θολός κώδικας (όπως στην αφίσα) ---------- */
-const DPR = Math.min(2, window.devicePixelRatio || 1);
-const bg = $('bgfx'), bgc = bg.getContext('2d');
-const CODE = ['Context *context = (Context *)voidContext;', 'if (code != CURLE_OK) {', 'static void StartElement(void *voidContext,', '  const xmlChar *name, const xmlChar **attrs)', 'curl_easy_setopt(conn, CURLOPT_FOLLOWLOCATION, 1L);', 'static void handleCharacters(Context *context,', 'if (context->addTitle)', '  context->title.append((char *)chars, length);', 'const answers = await poll.collect(room);', 'clusters = agglomerate(embed(answers));', 'for (const dev of larissa.devs) dev.share(ideas);', 'return { topic, votes: votes + 1 };'];
-let bgOff = 0;
-function drawBg() {
-  if (bg.width !== Math.round(innerWidth * DPR)) { bg.width = Math.round(innerWidth * DPR); bg.height = Math.round(innerHeight * DPR); }
-  const fs = 16 * DPR, lh = fs * 1.7; bgOff += 0.12 * DPR; const base = Math.floor(bgOff / lh), off = bgOff % lh;
-  bgc.clearRect(0, 0, bg.width, bg.height); bgc.save(); bgc.translate(bg.width * 0.42, 0); bgc.rotate(-0.06);
-  bgc.font = `400 ${fs}px 'JetBrains Mono', monospace`; bgc.fillStyle = 'rgba(255,255,255,.07)';
-  const rows = Math.ceil(bg.height / lh) + 4;
-  for (let i = -2; i < rows; i++) { const k = i + base + 1400; bgc.fillText(CODE[k % CODE.length], ((k * 37) % 5) * fs * 2, i * lh - off); }
-  bgc.restore(); requestAnimationFrame(drawBg);
-}
-requestAnimationFrame(drawBg);
-
-/* ---------- Δοκιμαστική λειτουργία ---------- */
-if (P.backend.mode === 'demo') {
-  $('bSim').style.display = $('bReset').style.display = 'inline-block';
-  const BANK = {
-    q1: ['backend σε Java', 'Java developer σε τράπεζα', 'Backend με Spring Boot', 'φοιτητής πληροφορικής', 'Φοιτήτρια στο Πανεπιστήμιο Θεσσαλίας', 'φοιτητής ΗΜΜΥ', 'data analyst', 'Data scientist με Python', 'Machine learning engineer', 'frontend React', 'Frontend developer (Vue)', 'mobile apps με Flutter', 'DevOps σε AWS', 'Kubernetes και cloud υποδομές', 'ML engineer, LLMs', 'καθηγητής πληροφορικής σε λύκειο', 'embedded C σε μικροελεγκτές', 'full stack node + react', 'QA tester', 'PHP / Laravel backend', 'κάνω διδακτορικό σε AI', 'game developer με Unity', 'system administrator', 'web designer'],
-    q2: ['LLM agents σε production', 'Πώς βάζουμε AI agents σε πραγματικά προϊόντα', 'RAG στην πράξη', 'Kubernetes για μικρές ομάδες', 'Security σε web εφαρμογές', 'AI Act και τι σημαίνει για εμάς', 'Testing με AI', 'Clean architecture', 'Πώς να γίνω καλύτερος junior', 'Observability και monitoring', 'Rust για αρχάριους', 'Fine-tuning μοντέλων', 'Prompt engineering', 'Career: freelancing vs εταιρεία', 'Ηθική στην τεχνητή νοημοσύνη', 'Edge AI σε Raspberry Pi'],
-    q3: ['Claude Code', 'Cursor', 'Rust', 'Bun', 'n8n για automations', 'Ollama με τοπικά μοντέλα', 'Supabase', 'Tailwind', 'Copilot', 'LangGraph', 'Docker compose', 'Astro', 'htmx', 'DuckDB'],
-    q4: ['ναι, για testing σε Python', 'όχι ακόμα', 'ίσως για DevOps', 'Ναι! για Flutter', 'θα ήθελα αλλά ντρέπομαι', 'ναι για LLMs στην εκπαίδευση', 'όχι', 'ίσως αργότερα', 'ναι, μια ιστορία αποτυχίας σε production'],
-  };
-  let simT = null;
-  const tick = () => {
-    const qid = S.qid || C.questions[0].id, bank = BANK[qid] || BANK.q2, used = new Set(currentAnswers().map(a => a.text));
-    const pool = bank.filter(t => !used.has(t)), from = pool.length ? pool : bank;
-    P.backend.answer({ id: P.uuid(), session: P.SESSION, qid, device: P.uuid(), text: from[Math.floor(Math.random() * from.length)] });
-    simT = setTimeout(tick, 900 + Math.random() * 1600);
-  };
-  const setSim = on => { clearTimeout(simT); simT = null; if (on) { if (!S.qid) setQ(C.questions[0].id); tick(); } $('bSim').textContent = on ? '⏹ Σταμάτα προσομοίωση' : '▶ Προσομοίωση κοινού'; };
-  $('bSim').onclick = () => setSim(!simT);
-  $('bReset').onclick = () => { setSim(false); P.backend.reset(); };
-  if (params.get('sim') === '1' || C.autoDemo) setTimeout(() => setSim(true), 1000);
-}
-P.init().catch(e => { console.error(e); $('mode').textContent = 'πρόβλημα σύνδεσης'; });
-</script>
+<script src="screen.js"></script>
 </body>
 </html>

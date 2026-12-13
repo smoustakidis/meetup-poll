@@ -142,6 +142,43 @@
     }).sort((a, b) => (a.misc - b.misc) || (b.ids.length - a.ids.length));
   }
 
+  // ---- Κατάταξη σε προκαθορισμένες κατηγορίες (zero-shot) ----
+  const protoCache = new Map();
+  const cosv = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s; };
+  async function protos(key, categories, embed) {
+    if (protoCache.has(key)) return protoCache.get(key);
+    const out = [];
+    for (const [name, ex] of categories) {
+      const E = await embed([name, ...ex]); const dim = E[0].length, m = new Array(dim).fill(0);
+      E.forEach(v => v.forEach((x, d) => m[d] += x / E.length)); const nn = Math.hypot(...m) || 1;
+      out.push({ name, mean: m.map(x => x / nn), ex: E });
+    }
+    protoCache.set(key, out); return out;
+  }
+  // Επιστρέφει για κάθε απάντηση δείκτη κατηγορίας (categories.length = «Άλλο»)
+  async function classify(items, categories, opts = {}) {
+    const other = categories.length, T = opts.threshold ?? 0.87;
+    if (!items.length) return [];
+    const embed = aiPromise ? await aiPromise : null;
+    if (embed) {
+      const OFF = ['εκτός θέματος', ['δεν ξέρω', 'τίποτα', 'χρόνια πολλά', 'γεια σας', 'χαχα', 'κανένα σχόλιο', 'άσχετο', 'φαγητό', 'ποδόσφαιρο', 'ο καιρός']];
+      const P = await protos(opts.key || categories.map(c => c[0]).join('|'), categories.concat([OFF]), embed);
+      const todo = items.filter(it => !embCache.has(it.id));
+      for (let i = 0; i < todo.length; i += 16) { const ch = todo.slice(i, i + 16), v = await embed(ch.map(c => c.text)); ch.forEach((c, j) => embCache.set(c.id, v[j])); }
+      return items.map(it => {
+        const e = embCache.get(it.id); let best = -1, bs = -9;
+        P.forEach((p, k) => { const sc = Math.max(cosv(e, p.mean), ...p.ex.map(x => cosv(e, x))); if (sc > bs) { bs = sc; best = k; } });
+        return bs >= T && best < other ? best : other;
+      });
+    }
+    // χωρίς μοντέλο: απλή αντιστοίχιση λέξεων
+    const catWords = categories.map(([n, ex]) => new Set(words([n, ...ex].join(' ')).filter(w => w.length >= 3)));
+    return items.map(it => {
+      const ws = words(it.text); let best = other, bs = 0;
+      catWords.forEach((set, k) => { let sc = 0; ws.forEach(w => { for (const c of set) if (c === w || (w.length >= 4 && (c.startsWith(w.slice(0, 4)) || w.startsWith(c.slice(0, 4))))) { sc++; break; } }); if (sc > bs) { bs = sc; best = k; } });
+      return best;
+    });
+  }
   function useEmbedder(fn) { aiPromise = Promise.resolve(fn); aiState = fn ? 'ready' : 'failed'; }
-  window.Clusterer = { cluster, loadAI, useEmbedder, aiState: () => aiState, norm };
+  window.Clusterer = { cluster, classify, loadAI, useEmbedder, aiState: () => aiState, norm };
 })();
