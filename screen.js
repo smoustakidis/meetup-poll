@@ -1,4 +1,4 @@
-/* ===== Οθόνη Larissa Devs — Christmas Edition =====
+/* ===== Οθόνη Larissa Devs · Christmas Edition =====
    Δύο τρόποι λειτουργίας, ίδιος κώδικας:
    - μέσα στο claude.ai (artifact): δεδομένα από τον Supabase connector, κατάταξη από τον Claude (subscription)
    - στο GitHub Pages: δεδομένα από Supabase (app.js), κατάταξη από το δωρεάν AI του browser (cluster.js)          */
@@ -435,7 +435,7 @@ function renderQuizScreen(force) {
     if (ph === 'open') { w.append(qEl('div', 'qz-sub', tieAtTop() ? `Παίζουν οι ομάδες που ισοβαθμούν στην κορυφή · ${ans.size} απάντησαν` : 'Δεν υπάρχει ισοπαλία στην κορυφή: πάμε στα αποτελέσματα →')); startTimer(w, info.q.time); }
     else { const rows = [...ans.values()].map(a => ({ a, n: parseFloat(String(a.text).replace(',', '.')), t: teams.find(t => t.dev === a.device) })).filter(x => isFinite(x.n)).sort((x, y) => Math.abs(x.n - info.q.answer) - Math.abs(y.n - info.q.answer));
       w.append(qEl('div', 'qz-answer', `Σωστή απάντηση: ${info.q.answer}`));
-      const l = qEl('div', 'qz-rank'); rows.slice(0, 6).forEach((x, k) => { const r = qEl('div', 'qz-row'); r.append(qEl('b', 'qz-pos', k ? k + 1 : '🎯'), qEl('span', 'qz-name', x.t ? x.t.name : '—'), qEl('span', 'qz-barw'), qEl('em', 'qz-pts', x.n)); l.appendChild(r); });
+      const l = qEl('div', 'qz-rank'); rows.slice(0, 6).forEach((x, k) => { const r = qEl('div', 'qz-row'); r.append(qEl('b', 'qz-pos', k ? k + 1 : '🎯'), qEl('span', 'qz-name', x.t ? x.t.name : '·'), qEl('span', 'qz-barw'), qEl('em', 'qz-pts', x.n)); l.appendChild(r); });
       w.append(l, qEl('p', 'qz-note', info.q.note)); }
     box.appendChild(w); return; }
   /* --- ερώτηση --- */

@@ -1,4 +1,4 @@
-// Ρυθμίσεις — αυτό είναι το μόνο αρχείο που αλλάζεις.
+// Ρυθμίσεις: αυτό είναι το μόνο αρχείο που αλλάζεις.
 window.POLL_CONFIG = {
   // Supabase (το publishable key είναι φτιαγμένο για να είναι δημόσιο). Κενά = δοκιμαστική λειτουργία.
   supabaseUrl: 'https://jglekcldnlqwhqlmrrxp.supabase.co',

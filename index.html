@@ -179,7 +179,7 @@ function renderQuiz(force) {
     card.append(el('h1', null, r.title + ': ' + r.subtitle), el('p', 'sub', Z.mode === 'race' ? `${r.questions.length} ερωτήσεις, η μία μετά την άλλη, με τον δικό σας ρυθμό: ${r.time}″ η καθεμία. Σωστή = 100 πόντοι + έως 50 για ταχύτητα. Ξεκινάτε όταν δοθεί το σήμα.` : `${r.questions.length} ερωτήσεις. Κάθε σωστή φέρνει 100 πόντους, και έως 50 ακόμα αν απαντήσετε γρήγορα.`), el('div', 'joker-info', '🃏 Έχετε ένα joker σε αυτόν τον γύρο: διπλασιάζει τους πόντους μιας ερώτησης.'), el('p', 'sub', 'Δείτε την οθόνη 👀'));
     return; }
   if (/^b\d$/.test(qid) || qid === 'final') { const list = window.QUIZ_SCORE(P.state.answers, P.state.opened, P.state.hidden, null), k = list.findIndex(t => t.dev === DEV);
-    card.append(el('h1', null, qid === 'final' ? '🏆 Τελική κατάταξη' : '🏆 Κατάταξη'), el('div', 'bigrank', k >= 0 ? `${k + 1}η θέση` : '—'), el('p', 'sub', k >= 0 ? `${list[k].total} πόντοι · ${list[k].correct} σωστές` : 'Δεν έχετε πόντους ακόμα.'), el('p', 'sub', 'Δείτε την οθόνη 👀'));
+    card.append(el('h1', null, qid === 'final' ? '🏆 Τελική κατάταξη' : '🏆 Κατάταξη'), el('div', 'bigrank', k >= 0 ? `${k + 1}η θέση` : ''), el('p', 'sub', k >= 0 ? `${list[k].total} πόντοι · ${list[k].correct} σωστές` : 'Δεν έχετε πόντους ακόμα.'), el('p', 'sub', 'Δείτε την οθόνη 👀'));
     return; }
   const info = window.QUIZ_Q(qid); if (!info) return;
   const mineA = myQuiz(qid);
