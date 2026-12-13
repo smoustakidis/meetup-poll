@@ -59,6 +59,15 @@ textarea{min-height:84px;resize:none}
 .rprog{display:flex;gap:5px;margin:6px 0 10px}.rprog i{flex:1;height:6px;border-radius:3px;background:#ffffff1f}.rprog i.d{background:var(--hi)}.rprog i.c{background:var(--cr)}
 .verdict.big{font-size:40px;text-align:center;margin:60px 0}
 .bigrank{font-weight:900;font-size:56px;margin:10px 0;color:var(--cr)}
+.term{margin:26px auto 0;max-width:290px;text-align:left;background:#0b0809d9;border:1px solid var(--line);border-radius:10px;padding:12px 14px;font:600 13px/1.7 'JetBrains Mono',monospace;color:var(--cr);display:flex;flex-direction:column}
+.term .dim{color:#8f8489}.term .dim:after{content:'...';animation:dots 1.5s steps(4) infinite;display:inline-block;width:2.2ch;overflow:hidden;vertical-align:bottom}
+@keyframes dots{0%{width:0}100%{width:2.2ch}}
+.cur{display:inline-block;width:8px;height:14px;background:var(--cr);vertical-align:-2px;animation:cur 1s steps(1) infinite}
+@keyframes cur{50%{opacity:0}}
+.testline{font:700 14px 'JetBrains Mono',monospace;margin:4px 0 10px}
+.verdict.big+.testline{text-align:center;margin-top:-44px}
+.testline.yes{color:#8ef0c0}.testline.no{color:#ff9fb3}
+.xmas-foot{font-family:'JetBrains Mono',monospace!important;font-size:12px!important}
 #snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
 .wrap{position:relative;z-index:1}
 .garland{height:16px;margin:-8px 0 14px;background:radial-gradient(circle at 8px 10px,#c2365f 0 4px,transparent 5px) 0 0/64px 16px,radial-gradient(circle at 24px 10px,#d9a441 0 4px,transparent 5px) 0 0/64px 16px,radial-gradient(circle at 40px 10px,#2f9e8f 0 4px,transparent 5px) 0 0/64px 16px,radial-gradient(circle at 56px 10px,#f1e9dd 0 4px,transparent 5px) 0 0/64px 16px;position:relative;animation:blink 1.6s steps(2) infinite}
@@ -83,7 +92,7 @@ textarea{min-height:84px;resize:none}
   <div class="top"><b><svg viewBox="56 26 308 162"><g fill="#f1e9dd" transform="translate(5,4)" opacity=".9"><polygon points="148,60 148,88 102,106 148,124 148,152 64,116 64,96"/><polygon points="214,32 266,32 210,180 158,180"/><polygon points="272,60 356,96 356,116 272,152 272,124 318,106 272,88"/></g><g fill="#a3294f"><polygon points="148,60 148,88 102,106 148,124 148,152 64,116 64,96"/><polygon points="214,32 266,32 210,180 158,180"/><polygon points="272,60 356,96 356,116 272,152 272,124 318,106 272,88"/></g></svg><span>larissa-devs</span><span id="title" hidden></span></b><span class="live"><i></i><span id="liveTxt">ζωντανά</span></span></div>
   <div class="garland" aria-hidden="true"></div>
   <div id="view"></div>
-  <p class="xmas-foot">🎄 Καλά Χριστούγεννα από τα larissa-devs</p>
+  <p class="xmas-foot">git commit -m "Καλά Χριστούγεννα 🎄" · larissa-devs</p>
 </div>
 <div class="toast" id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
@@ -114,7 +123,7 @@ function render(force) {
   shownQ = key;
   const v = $('view'); v.textContent = '';
   if (!q) {
-    const w = el('div', 'wait'); const tr = el('div', 'big'); tr.innerHTML = '<svg viewBox="0 0 120 150" class="xtree"><polygon points="60,6 64,16 75,16 66,22 69,33 60,26 51,33 54,22 45,16 56,16" class="xstar"/><path d="M60 30 L88 66 H74 L98 98 H80 L106 132 H14 L40 98 H22 L46 66 H32 Z" fill="#1e5b44"/><path d="M60 30 L88 66 H74 L98 98 H80 L106 132 H60 Z" fill="#174a37"/><rect x="52" y="132" width="16" height="14" rx="2" fill="#6b4630"/><g class="xb"><circle cx="50" cy="60" r="4" fill="#c2365f"/><circle cx="72" cy="78" r="4" fill="#d9a441"/><circle cx="44" cy="90" r="4" fill="#f1e9dd"/><circle cx="66" cy="104" r="4" fill="#c2365f"/><circle cx="84" cy="118" r="4" fill="#2f9e8f"/><circle cx="36" cy="120" r="4" fill="#d9a441"/><circle cx="58" cy="122" r="4" fill="#f1e9dd"/><circle cx="76" cy="94" r="3.5" fill="#2f9e8f"/></g></svg>'; w.append(tr, el('h1', null, 'Περιμένουμε την πρώτη ερώτηση 🎄'), el('p', 'sub', 'Μείνε σε αυτή τη σελίδα. Η ερώτηση θα εμφανιστεί μόνη της.'));
+    const w = el('div', 'wait'); const tr = el('div', 'big'); tr.innerHTML = '<svg viewBox="0 0 120 150" class="xtree"><polygon points="60,6 64,16 75,16 66,22 69,33 60,26 51,33 54,22 45,16 56,16" class="xstar"/><path d="M60 30 L88 66 H74 L98 98 H80 L106 132 H14 L40 98 H22 L46 66 H32 Z" fill="#1e5b44"/><path d="M60 30 L88 66 H74 L98 98 H80 L106 132 H60 Z" fill="#174a37"/><rect x="52" y="132" width="16" height="14" rx="2" fill="#6b4630"/><g class="xb"><circle cx="50" cy="60" r="4" fill="#c2365f"/><circle cx="72" cy="78" r="4" fill="#d9a441"/><circle cx="44" cy="90" r="4" fill="#f1e9dd"/><circle cx="66" cy="104" r="4" fill="#c2365f"/><circle cx="84" cy="118" r="4" fill="#2f9e8f"/><circle cx="36" cy="120" r="4" fill="#d9a441"/><circle cx="58" cy="122" r="4" fill="#f1e9dd"/><circle cx="76" cy="94" r="3.5" fill="#2f9e8f"/></g></svg>'; w.append(tr, el('h1', null, 'Περιμένουμε την πρώτη ερώτηση 🎄'), el('p', 'sub', 'Μείνε σε αυτή τη σελίδα. Η ερώτηση θα εμφανιστεί μόνη της.')); const t = el('div', 'term'); t.innerHTML = '<span>$ git checkout christmas-meetup</span><span class="dim">waiting for host</span><span>$ <i class="cur"></i></span>'; w.appendChild(t);
     v.appendChild(w); return;
   }
   const card = el('section', 'qcard');
@@ -165,7 +174,7 @@ async function send() {
     try { await P.backend.answer({ id: P.uuid(), session: P.SESSION, qid, device: DEV, text: t }); inp.value = ''; ok++; }
     catch (e) { $('err').textContent = /max answers/.test(e.message) ? 'Έφτασες το όριο απαντήσεων.' : 'Κάτι δεν στάλθηκε. Έλεγξε τη σύνδεση και ξαναδοκίμασε.'; console.error(e); }
   }
-  if (ok) toast('Στάλθηκε! 🎄 Δες την οθόνη 👀');
+  if (ok) toast('200 OK · στάλθηκε! Δες την οθόνη 👀');
   sending = false; renderMine();
 }
 
@@ -243,10 +252,11 @@ let raceShown = null, raceFb = null;
 function raceView(card, rix) {
   const r = Z.rounds[rix], qs = r.questions, done = qs.filter(q => myQuiz(q.id)), k = done.length;
   if (raceFb && Date.now() - raceFb.t < 1100) {   // σύντομο «σωστό/λάθος» πριν την επόμενη
-    card.append(el('div', 'qnum', `${r.title} · ${k}/${qs.length}`), el('div', 'verdict big ' + (raceFb.ok ? 'yes' : 'no'), raceFb.ok ? '🎉 Σωστό!' : raceFb.skip ? '⏱ Τέλος χρόνου' : '❌ Λάθος'));
+    card.append(el('div', 'qnum', `${r.title} · ${k}/${qs.length}`), el('div', 'verdict big ' + (raceFb.ok ? 'yes' : 'no'), raceFb.ok ? '🎉 Σωστό!' : raceFb.skip ? '⏱ Τέλος χρόνου' : '❌ Λάθος'), el('div', 'testline ' + (raceFb.ok ? 'yes' : 'no'), raceFb.ok ? '✓ 1 test passed' : raceFb.skip ? '✗ timeout after ' + r.time + 's' : '✗ 1 test failed'));
     setTimeout(() => renderQuiz(true), 1150 - (Date.now() - raceFb.t)); return; }
   if (k >= qs.length) { const list = window.QUIZ_SCORE(P.state.answers, P.state.opened, P.state.hidden, null), pos = list.findIndex(t => t.dev === DEV);
-    card.append(el('div', 'qnum', r.title), el('h1', null, '🏁 Τερματίσατε!'), el('div', 'bigrank', pos >= 0 ? `${pos + 1}η θέση` : ''), el('p', 'sub', pos >= 0 ? `${list[pos].total} πόντοι συνολικά · ${list[pos].correct} σωστές` : ''), el('p', 'sub', 'Δείτε τον αγώνα στην οθόνη 👀')); return; }
+    const mine = qs.map(q => myQuiz(q.id)).filter(Boolean).map(a => Date.parse(a.created_at)).filter(x => x), t0 = Date.parse((P.state.opened || {})[r.id] || ''), secs = mine.length && t0 ? Math.round((Math.max(...mine) - t0) / 1000) : null;
+    card.append(el('div', 'qnum', r.title), el('h1', null, '🏁 Τερματίσατε!'), el('div', 'testline yes', secs != null ? `✓ build succeeded in ${Math.floor(secs / 60)}m ${secs % 60}s` : '✓ build succeeded'), el('div', 'bigrank', pos >= 0 ? `${pos + 1}η θέση` : ''), el('p', 'sub', pos >= 0 ? `${list[pos].total} πόντοι συνολικά · ${list[pos].correct} σωστές` : ''), el('p', 'sub', 'Δείτε τον αγώνα στην οθόνη 👀')); return; }
   const q = qs[k];
   if (!raceShown || raceShown.id !== q.id) raceShown = { id: q.id, t: Date.now() };
   const prog = el('div', 'rprog'); qs.forEach((x, i) => prog.appendChild(el('i', i < k ? 'd' : i === k ? 'c' : '')));
