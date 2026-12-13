@@ -76,6 +76,55 @@ body.admin .adm{display:flex!important}
 .stk svg text{paint-order:normal}
 @keyframes flo{50%{transform:rotate(calc(var(--r) * -.4)) translateY(-10px)}}
 #start .in{position:relative;z-index:1}
+
+/* ---------- QUIZ ---------- */
+#quiz{position:absolute;inset:0;z-index:2;pointer-events:none;display:none}
+body[data-mode=quiz] #quiz{display:block}
+body[data-mode=quiz] .qb,body[data-mode=quiz] .stat,body[data-mode=quiz] .ticker,body[data-mode=quiz] .legend,body[data-mode=quiz] [data-v],body[data-mode=quiz] #bReplay{display:none!important}
+body[data-mode=quiz] .qrc{transform:scale(.72);transform-origin:left bottom}
+.qz-pill{display:inline-block;font:700 15px var(--mono);letter-spacing:.06em;background:var(--red);color:var(--cream);padding:6px 14px;border-radius:999px}
+.qz-big{font:900 clamp(44px,6vw,104px)/1 var(--disp);margin:22px 0 14px;letter-spacing:-.02em}
+.qz-sub{font:700 18px var(--disp);color:#cfc4c8}
+.qz-rules{font:600 20px var(--disp);color:var(--cream);opacity:.85;margin:0 0 26px}
+.qz-intro{position:absolute;left:8vw;right:8vw;top:20vh}
+.qz-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;max-width:80vw}
+.qz-chip{font:700 15px var(--disp);padding:7px 13px;border-radius:999px;background:#ffffff14;border:1px solid #ffffff22;color:#e9e2d8;transition:all .3s}
+.qz-chip.on{background:var(--cream);color:#1d1a1b;border-color:var(--cream);box-shadow:0 0 18px #f1e9dd66}
+.qz-q{position:absolute;left:5vw;right:5vw;top:96px;bottom:24px;display:flex;flex-direction:column}
+.qz-top{display:flex;align-items:center;justify-content:space-between}
+.qz-text{font:900 clamp(26px,2.9vw,52px)/1.12 var(--disp);margin:18px 0 12px;max-width:80vw;letter-spacing:-.01em}
+.qz-code{font:700 clamp(22px,2.4vw,40px) var(--mono);background:#0b0809e6;border:1.5px solid #ffffff22;border-left:5px solid var(--hi);border-radius:10px;padding:16px 22px;margin:0 0 14px;align-self:flex-start;color:#f6d6e0}
+.qz-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:8px}
+.qz-opt{position:relative;overflow:hidden;display:flex;align-items:center;gap:16px;background:var(--c);border-radius:14px;padding:20px 22px;min-height:84px;font:800 clamp(18px,1.8vw,30px) var(--disp);box-shadow:0 12px 30px #0008;transition:opacity .5s,transform .5s,filter .5s}
+.qz-opt b{font:800 26px var(--mono);background:#0003;border-radius:8px;padding:4px 12px;z-index:1}
+.qz-opt span{z-index:1}
+.qz-opt.dim{opacity:.28;filter:saturate(.4)}
+.qz-opt.ok{transform:scale(1.03);box-shadow:0 0 0 4px #fff,0 0 50px var(--c)}
+.qz-fill{position:absolute;left:0;top:0;bottom:0;background:#ffffff26;transition:width 1.2s cubic-bezier(.2,.8,.2,1)}
+.qz-cnt{margin-left:auto;font:700 26px var(--mono);font-style:normal;z-index:1}
+.qz-teams{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:auto;padding-top:18px;padding-left:150px}
+.qz-timer{--p:100%;width:96px;height:96px;border-radius:50%;display:grid;place-items:center;font:800 38px var(--mono);background:radial-gradient(closest-side,#120a0f 78%,transparent 80% 100%),conic-gradient(var(--cream) var(--p),#ffffff1a 0);box-shadow:0 0 30px #c2365f55}
+.qz-timer.low{color:#ff8fa8;background:radial-gradient(closest-side,#120a0f 78%,transparent 80% 100%),conic-gradient(#ff5d7d var(--p),#ffffff1a 0);animation:pulse .5s infinite alternate}
+@keyframes pulse{to{transform:scale(1.06)}}
+.qz-after{display:grid;grid-template-columns:1.4fr 1fr;gap:22px;margin-top:auto;padding-left:150px}
+.qz-note{font:600 clamp(16px,1.4vw,22px)/1.4 var(--disp);background:#0b0809d9;border:1px solid #ffffff1f;border-radius:12px;padding:14px 18px;margin:0;color:#f1e9dd}
+.qz-mini{background:#0b0809d9;border:1px solid #ffffff1f;border-radius:12px;padding:12px 16px}
+.qz-mrow{display:grid;grid-template-columns:24px 1fr auto;gap:10px;font:700 17px var(--disp);padding:3px 0}
+.qz-mrow em{font:700 15px var(--mono);font-style:normal;color:#d9a441}
+.qz-board{position:absolute;left:12vw;right:12vw;top:100px}
+.qz-rank{display:flex;flex-direction:column;gap:10px;margin-top:20px}
+.qz-row{display:grid;grid-template-columns:56px minmax(180px,30%) 1fr 90px;align-items:center;gap:14px;background:#0b0809cc;border:1px solid #ffffff1a;border-radius:12px;padding:10px 16px;animation:rowin .6s both cubic-bezier(.2,.8,.2,1)}
+@keyframes rowin{from{opacity:0;transform:translateX(-40px)}}
+.qz-pos{font:800 26px var(--mono);text-align:center}
+.qz-name{font:800 22px var(--disp);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qz-barw{height:14px;background:#ffffff12;border-radius:7px;overflow:hidden}
+.qz-barw i{display:block;height:100%;background:linear-gradient(90deg,var(--red),var(--hi),#d9a441);border-radius:7px;animation:grow 1.2s both cubic-bezier(.2,.8,.2,1)}
+@keyframes grow{from{width:0!important}}
+.qz-pts{font:800 24px var(--mono);font-style:normal;text-align:right;color:var(--cream)}
+.qz-board.fin .qz-row:first-child{background:linear-gradient(90deg,#7a1d3ccc,#0b0809cc);border-color:#d9a441;box-shadow:0 0 40px #d9a44144}
+.qz-answer{font:900 40px var(--disp);color:#8ef0c0;margin:6px 0}
+.qz-conf{position:fixed;top:-20px;width:10px;height:16px;border-radius:2px;animation:fall linear infinite}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
 #bSim{display:none}
 #rbar{position:absolute;z-index:4;left:0;top:0;height:6px;width:0;background:linear-gradient(90deg,#f1e9dd,#ffd166);transition:width .3s}
 body[data-viz=map] .ticker,body[data-viz=map] .legend{display:none!important}
@@ -98,6 +147,7 @@ body[data-viz=map] .ticker,body[data-viz=map] .legend{display:none!important}
 <div class="stat" id="stA"><b id="nAns">0</b><span>απαντήσεις</span></div>
 <div class="ticker" id="ticker"></div>
 <div class="legend" id="legend"></div>
+<div id="quiz"></div>
 <div class="qrc"><div class="h">📱 Απάντησε εδώ</div><div id="qr"></div><div class="u" id="url"></div></div>
 <div id="start"><div id="stickers"></div><div class="in">
   <div><div class="biglogo" data-logo></div><h2>Το κοινό<br><em>μιλάει</em> 🎄</h2><p>Σκάναρε τον κωδικό με το κινητό σου. Γράψε ό,τι θέλεις — το AI βάζει τις απαντήσεις σε ομάδες ζωντανά, εδώ στην οθόνη.</p>

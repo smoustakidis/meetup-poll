@@ -12,7 +12,7 @@ let DPR = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight;
 const cv = $('cv'), ctx = cv.getContext('2d');
 
 /* ---------- Κατάσταση ---------- */
-const ST = { qid: null, answers: [], ids: new Set(), hidden: new Set(), cats: new Map(), extra: {}, mode: 'boot', admin: false, claude: false };
+const ST = { qid: null, phase: null, opened: {}, answers: [], ids: new Set(), hidden: new Set(), cats: new Map(), extra: {}, mode: 'boot', admin: false, claude: false };
 const S = { xmas: true, viz: 'atlas', q: '', k: 0, born: new Map() };
 const Q = () => C.questions.find(q => q.id === ST.qid) || null;
 function names(qid) { const q = C.questions.find(x => x.id === qid); return q ? q.categories.map(c => c[0]).concat(ST.extra[qid] || []) : []; }
@@ -62,17 +62,23 @@ function addAnswers(rows, live) {
   let added = 0;
   for (const r of rows) {
     if (!r || ST.ids.has(r.id)) continue;
-    ST.ids.add(r.id); ST.answers.push({ id: r.id, qid: r.qid, text: String(r.text || '').slice(0, 200), created_at: r.created_at || new Date().toISOString() }); added++;
-    if (live && r.qid === ST.qid && !REPLAY) { S.born.set(ST.qid + ST.answers.filter(a => a.qid === ST.qid && !ST.hidden.has(a.id)).length - 1, performance.now()); newAnswerFx(r.text); }
+    ST.ids.add(r.id); ST.answers.push({ id: r.id, qid: r.qid, device: r.device, text: String(r.text || '').slice(0, 200), created_at: r.created_at || new Date().toISOString() }); added++;
+    if (live && r.qid === ST.qid && !REPLAY && C.questions.some(q => q.id === r.qid)) { S.born.set(ST.qid + ST.answers.filter(a => a.qid === ST.qid && !ST.hidden.has(a.id)).length - 1, performance.now()); newAnswerFx(r.text); }
   }
-  if (added) { ST.answers.sort((a, b) => String(a.created_at).localeCompare(String(b.created_at))); rebuildView(); scheduleClassify(300); }
+  if (added) { ST.answers.sort((a, b) => String(a.created_at).localeCompare(String(b.created_at))); rebuildView(); scheduleClassify(300); renderQuizScreen(); }
+}
+function setStep(qid, phase, opened) {
+  if (opened && typeof opened === 'object') ST.opened = opened;
+  const changed = qid !== ST.qid || (phase || null) !== ST.phase; ST.phase = phase || null;
+  if (qid !== ST.qid) setQuestion(qid);
+  if (changed || opened) { renderQuizScreen(true); markSection(); }
 }
 function setQuestion(qid) {
   if (qid === ST.qid) return;
   if (REPLAY) { clearTimeout(REPLAY.t); REPLAY = null; $('bReplay').classList.remove('on'); $('bReplay').textContent = '▶ Replay'; $('rbar').style.width = '0'; }
   ST.qid = qid; S.born.clear(); RV.key = ''; AT.nodes.clear(); AT.hubs.clear(); AT.key = '';
   $('start').style.display = qid ? 'none' : 'grid';
-  const q = Q(), st = window.POLL_STEP(qid);
+  const q = Q(), st = q ? window.POLL_STEP(qid) : null;
   if (q) { const pl = st.parts.length > 1 ? 'αβγδε'[st.part] : ''; $('qNum').textContent = `${st.n}${pl}/${st.total}` + (pl ? ' · ΓΝΩΡΙΜΙΑ' : ''); $('qText').textContent = q.text; $('qBox').classList.remove('swap'); void $('qBox').offsetWidth; $('qBox').classList.add('swap'); }
   document.querySelectorAll('#qBtns button').forEach(b => b.classList.toggle('on', b.dataset.q === qid));
   rebuildView(); rebuildTicker(); scheduleClassify(100);
@@ -98,20 +104,20 @@ async function sql(query) { return parseSql(await mcp.callTool('Supabase', 'exec
 async function pollOnce() {
   const s = esc(SESSION);
   const rows = await sql(`select json_build_object(
-    'a', coalesce((select json_agg(x) from (select id, qid, text, created_at from public.poll_answers where session='${s}' and created_at >= '${esc(lastTs)}' order by created_at limit 400) x), '[]'::json),
-    'q', (select qid from public.poll_state where session='${s}'),
+    'a', coalesce((select json_agg(x) from (select id, qid, device, text, created_at from public.poll_answers where session='${s}' and created_at >= '${esc(lastTs)}' order by created_at limit 400) x), '[]'::json),
+    'q', (select json_build_object('qid', qid, 'phase', phase, 'opened', opened) from public.poll_state where session='${s}'),
     'h', coalesce((select json_agg(answer_id) from public.poll_hidden where session='${s}'), '[]'::json),
     'l', coalesce((select json_agg(y) from (select answer_id, category, updated_at from public.poll_labels where session='${s}' and updated_at > '${esc(lastLbl)}' order by updated_at limit 3000) y), '[]'::json)) as j`);
   const j = rows[0] && (rows[0].j || rows[0].json_build_object || rows[0]);
   if (!j) return;
   setHidden(j.h || []);
-  if (j.q && j.q !== ST.qid) setQuestion(j.q);
+  const sq = j.q || {}; if (sq.qid && (sq.qid !== ST.qid || (sq.phase || null) !== ST.phase || JSON.stringify(sq.opened || {}) !== JSON.stringify(ST.opened))) setStep(sq.qid, sq.phase, sq.opened || {});
   const a = j.a || []; if (a.length) { lastTs = a[a.length - 1].created_at; addAnswers(a, ST.mode === 'claude-live'); }
   const l = j.l || []; if (l.length) { lastLbl = l[l.length - 1].updated_at; let ch = false; l.forEach(r => { if (applyLabel(r.answer_id, r.category)) ch = true; }); if (ch) rebuildView(); }
   ST.mode = 'claude-live';
 }
 function schedulePoll(ms) { clearTimeout(pollTimer); pollTimer = setTimeout(async () => {
-  try { await pollOnce(); pollFails = 0; status('data', 'ok', 'Βάση ✓'); schedulePoll(3500); }
+  try { await pollOnce(); pollFails = 0; status('data', 'ok', 'Βάση ✓'); schedulePoll(isQuizStep(ST.qid) && ST.phase === 'open' ? 1500 : 3500); }
   catch (e) { pollFails++; handleMcpError(e); schedulePoll(Math.min(30000, 4000 * pollFails)); }
 }, ms); }
 function handleMcpError(e) {
@@ -119,7 +125,18 @@ function handleMcpError(e) {
   const msg = { server_not_connected: 'Σύνδεσε τον Supabase connector στο claude.ai', needs_reauth: 'Ξανασύνδεσε το Supabase στο claude.ai', approval_required: 'Πάτα «Allow» για το Supabase', not_in_manifest: 'Η σελίδα δεν έχει άδεια για το Supabase', tool_error: 'Σφάλμα βάσης' }[code] || ('Βάση: ' + (code || e.message || 'σφάλμα'));
   status('data', 'err', msg); console.warn('mcp', e);
 }
-async function writeQuestion(qid) {
+async function writeStep(qid, phase) {
+  phase = phase || null;
+  if (!ST.claude && !params.get('admin') && window.Poll && window.Poll.backend.mode !== 'demo') { setStep(qid, phase); if (!isQuizStep(qid)) setTimeout(startReplay, 250); return; }   // θεατής: μόνο τοπικά
+  if (ST.claude) {
+    const r = await sql(`insert into public.poll_state(session, qid, phase, opened, updated_at) values ('${esc(SESSION)}', '${esc(qid)}', ${phase ? `'${esc(phase)}'` : 'null'}, ${phase === 'open' ? `jsonb_build_object('${esc(qid)}', now())` : `'{}'::jsonb`}, now())
+      on conflict (session) do update set qid = excluded.qid, phase = excluded.phase, updated_at = now(),
+      opened = case when excluded.phase = 'open' then public.poll_state.opened || jsonb_build_object(excluded.qid, now()) else public.poll_state.opened end returning opened`);
+    setStep(qid, phase, (r[0] && r[0].opened) || ST.opened);
+  } else await window.Poll.backend.setStep(qid, phase, params.get('admin') || '');
+}
+async function writeQuestion(qid) { return writeStep(qid, null); }
+async function writeQuestionOld(qid) {
   if (!ST.claude && !params.get('admin') && window.Poll && window.Poll.backend.mode !== 'demo') { setQuestion(qid); setTimeout(startReplay, 250); return; }   // θεατής: αλλάζει μόνο τη δική του οθόνη
   if (ST.claude) { await sql(`insert into public.poll_state(session, qid, updated_at) values ('${esc(SESSION)}', '${esc(qid)}', now()) on conflict (session) do update set qid = excluded.qid, updated_at = now() returning qid`); setQuestion(qid); }
   else await window.Poll.backend.setQuestion(qid, params.get('admin') || '');
@@ -145,7 +162,7 @@ function saveCache() { try { localStorage.setItem(CACHE_KEY, JSON.stringify({ ca
 function scheduleClassify(ms) { clearTimeout(clsTimer); clsTimer = setTimeout(runClassify, ms); }
 async function runClassify() {
   if (clsBusy) { scheduleClassify(800); return; }
-  const pendingAll = ST.answers.filter(a => !ST.hidden.has(a.id) && (!ST.cats.has(a.id) || ST.cats.get(a.id).src === 'lex'));
+  const pendingAll = ST.answers.filter(a => !ST.hidden.has(a.id) && C.questions.some(q => q.id === a.qid) && (!ST.cats.has(a.id) || ST.cats.get(a.id).src === 'lex'));
   if (!pendingAll.length) return;
   const qid = pendingAll.some(a => a.qid === ST.qid) ? ST.qid : pendingAll[0].qid;
   const q = C.questions.find(x => x.id === qid); if (!q) return;
@@ -159,7 +176,7 @@ async function runClassify() {
     if (ST.claude) { claudeBackoff = Date.now() + (e && e.code === 'rate_limited' ? 30000 : 10000); status('ai', 'err', 'Claude: ξανά σε λίγο · προσωρινά τοπικά'); await classifyLocal(q, batch).catch(() => {}); }
   }
   clsBusy = false; rebuildView(); saveCache();
-  if (ST.answers.some(a => !ST.hidden.has(a.id) && !ST.cats.has(a.id))) scheduleClassify(1500);
+  if (ST.answers.some(a => !ST.hidden.has(a.id) && C.questions.some(q => q.id === a.qid) && !ST.cats.has(a.id))) scheduleClassify(1500);
   else if (ST.claude && [...ST.cats.values()].some(v => v.src === 'lex')) scheduleClassify(Math.max(1500, claudeBackoff - Date.now()));
 }
 async function classifyClaude(q, batch) {
@@ -210,10 +227,11 @@ function startPages() {
     .then(fn => { status('ai', fn ? 'ok' : 'err', fn ? 'Τοπικό AI ✓' : 'AI: μόνο λέξεις'); ST.cats.clear(); scheduleClassify(0); });
   else status('ai', 'ok', 'Κατηγορίες: Claude');
   P.on(ev => {
-    if (ev.kind === 'init') { addAnswers(P.state.answers, false); P.state.labels.forEach((c, id) => applyLabel(id, c)); setHidden([...P.state.hidden]); setQuestion(P.state.qid); rebuildView(); if (VIEWER && ST.qid) setTimeout(startReplay, 400); }
+    if (ev.kind === 'init') { addAnswers(P.state.answers, false); P.state.labels.forEach((c, id) => applyLabel(id, c)); setHidden([...P.state.hidden]); setStep(P.state.qid, P.state.phase, P.state.opened); rebuildView(); if (VIEWER && ST.qid) setTimeout(startReplay, 400); }
     if (ev.kind === 'label') { if (applyLabel(ev.row.answer_id, ev.row.category)) rebuildView(); }
     if (ev.kind === 'answer') addAnswers([ev.row], true);
-    if (ev.kind === 'question') { setQuestion(ev.qid); if (VIEWER) setTimeout(startReplay, 300); }
+    if (ev.kind === 'question') { setStep(ev.qid, ev.phase, P.state.opened); if (VIEWER && !isQuizStep(ev.qid)) setTimeout(startReplay, 300); }
+    if (ev.kind === 'opened') setStep(ST.qid, ST.phase, P.state.opened);
     if (ev.kind === 'hidden') setHidden([ev.id]);
     if (ev.kind === 'status') status('data', ev.status === 'SUBSCRIBED' || ev.status === 'DEMO' ? 'ok' : 'busy', ev.status === 'DEMO' ? 'Δοκιμαστική λειτουργία' : ev.status === 'SUBSCRIBED' ? 'Βάση ✓' : 'Σύνδεση…');
   });
@@ -258,9 +276,22 @@ function status(k, state, text) { STAT[k] = { state, text }; const el = $('st-' 
 function renderAdmin() {
   document.body.classList.toggle('admin', ST.admin);
   $('qBtns').textContent = '';
-  C.questions.forEach((q, i) => { const st = window.POLL_STEP(q.id), b = document.createElement('button'); b.textContent = 'Ε' + st.n + (st.parts.length > 1 ? 'αβγδε'[st.part] : ''); b.title = q.text; b.dataset.q = q.id; b.classList.toggle('on', q.id === ST.qid); b.onclick = () => writeQuestion(q.id).catch(handleMcpError); $('qBtns').appendChild(b); });
+  const add = (label, title, qid, phase, sec) => { const b = document.createElement('button'); b.textContent = label; b.title = title; b.dataset.sec = sec; b.onclick = () => writeStep(qid, phase).catch(handleMcpError); $('qBtns').appendChild(b); };
+  (C.flow || []).forEach(f => {
+    if (f === 'quiz') { C.quiz.rounds.forEach((r, i) => add('Γ' + (i + 1), r.title + ': ' + r.subtitle, r.id, 'intro', 'r' + i)); add('🏆', 'Τελική κατάταξη', 'final', 'board', 'final'); return; }
+    const st = window.POLL_STEP(f); if (st) add('Ε' + st.n + (st.parts.length > 1 ? 'αβγδε'[st.part] : ''), C.questions.find(q => q.id === f).text, f, null, f);
+  });
+  markSection();
 }
-function stepQ(d) { const i = C.questions.findIndex(q => q.id === ST.qid), n = i < 0 ? 0 : Math.max(0, Math.min(C.questions.length - 1, i + d)); writeQuestion(C.questions[n].id).catch(handleMcpError); }
+function sectionOf(qid) { if (!qid) return ''; if (qid === 'final' || qid === C.quiz.tiebreaker.id) return 'final'; const i = window.QUIZ_Q(qid); if (i && !i.tb) return 'r' + i.ri; let m = /^[rb](\d)$/.exec(qid); if (m) return 'r' + (m[1] - 1); return qid; }
+function markSection() { const s = sectionOf(ST.qid); document.querySelectorAll('#qBtns button').forEach(b => b.classList.toggle('on', b.dataset.sec === s)); }
+function stepQ(d) {
+  const steps = window.POLL_STEPS(); let i = steps.findIndex(s => s.qid === ST.qid && (s.phase || null) === ST.phase);
+  if (i < 0) i = steps.findIndex(s => s.qid === ST.qid);
+  let n = i < 0 ? 0 : i + d;
+  while (steps[n] && steps[n].kind === 'tb' && !tieAtTop()) n += d >= 0 ? 1 : -1;   // tiebreaker μόνο αν υπάρχει ισοπαλία
+  n = Math.max(0, Math.min(steps.length - 1, n)); writeStep(steps[n].qid, steps[n].phase).catch(handleMcpError);
+}
 function setViz(v) {
   S.viz = v; document.body.dataset.viz = v; document.querySelectorAll('[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === v));
   const gl = v === 'sphere'; cv.style.display = gl ? 'none' : 'block'; $('gl').style.display = gl ? 'block' : 'none';
@@ -287,7 +318,7 @@ function frame(now) {
 }
 function frameInner(now) {
   if (S.viz === 'sphere' && window.THREE) { if (!G.r) initGL(); renderGL(now); $('gl').style.display = 'block'; cv.style.display = 'none'; }
-  else { $('gl').style.display = 'none'; cv.style.display = 'block'; ctx.setTransform(DPR, 0, 0, DPR, 0, 0); (S.viz === 'map' ? drawVoronoi : S.viz === 'tree' ? drawTree : drawAtlas)(now); }
+  else { $('gl').style.display = 'none'; cv.style.display = 'block'; ctx.setTransform(DPR, 0, 0, DPR, 0, 0); if (isQuizStep(ST.qid)) { atBackground(); ctx.drawImage(atBg, 0, 0, W, H); } else (S.viz === 'map' ? drawVoronoi : S.viz === 'tree' ? drawTree : drawAtlas)(now); }
   drawSnow(now);
 }
 
@@ -307,6 +338,89 @@ function startDemo() {
   if (params.get('sim') === '1') setTimeout(() => btn.click(), 1200);
 }
 
+
+/* ===== QUIZ στην οθόνη: εισαγωγή γύρου, ερώτηση με χρονόμετρο, αποκάλυψη, κατάταξη ===== */
+const QZ = { key: '', timer: null, autoRevealed: '' };
+const QLET = 'ABCD', QCOLS = ['#c2365f', '#2f9e8f', '#d9a441', '#4f7cac'];
+const isQuizStep = qid => !!qid && (!!window.QUIZ_Q(qid) || /^r\d$/.test(qid) || /^b\d$/.test(qid) || qid === 'final');
+function qEl(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+function quizTeams() { return window.QUIZ_SCORE(ST.answers, ST.opened, ST.hidden, ST.phase === 'open' ? ST.qid : null); }
+function firstAnswers(qid) { const m = new Map(); ST.answers.forEach(a => { if (a.qid === qid && a.device && !ST.hidden.has(a.id) && !m.has(a.device)) m.set(a.device, a); }); return m; }
+function tieAtTop() { const l = quizTeams(); return l.length > 1 && l[0].total > 0 && l[0].total === l[1].total; }
+
+function renderQuizScreen(force) {
+  const box = $('quiz'), qid = ST.qid, ph = ST.phase;
+  if (!isQuizStep(qid)) { document.body.dataset.mode = 'poll'; box.textContent = ''; QZ.key = ''; clearInterval(QZ.timer); return; }
+  document.body.dataset.mode = 'quiz';
+  const teams = quizTeams(), named = teams.filter(t => t.name);
+  const ans = firstAnswers(qid);
+  const key = [qid, ph, ST.answers.length, ST.hidden.size, Object.keys(ST.opened || {}).length].join('|');
+  if (!force && key === QZ.key) return; QZ.key = key; clearInterval(QZ.timer); box.textContent = '';
+  const ri = /^r(\d)$/.exec(qid);
+  /* --- εισαγωγή γύρου --- */
+  if (ri) { const r = C.quiz.rounds[+ri[1] - 1], w = qEl('div', 'qz-intro');
+    w.append(qEl('div', 'qz-pill', `ΓΥΡΟΣ ${ri[1]} / ${C.quiz.rounds.length}`), qEl('h1', 'qz-big', r.subtitle),
+      qEl('p', 'qz-rules', `${r.questions.length} ερωτήσεις · ${r.time}″ η καθεμία · σωστή = 100 + έως 50 για ταχύτητα · 🃏 ένα joker ανά γύρο = x2`));
+    const chips = qEl('div', 'qz-chips'); named.forEach(t => chips.appendChild(qEl('span', 'qz-chip', t.name)));
+    w.append(qEl('div', 'qz-sub', named.length ? `${named.length} ομάδες στο παιχνίδι` : 'Σκανάρετε το QR και δώστε όνομα στην ομάδα σας 📱'), chips);
+    box.appendChild(w); return; }
+  /* --- κατάταξη --- */
+  if (/^b\d$/.test(qid) || qid === 'final') { const fin = qid === 'final', w = qEl('div', 'qz-board' + (fin ? ' fin' : ''));
+    w.append(qEl('div', 'qz-pill', fin ? 'ΤΕΛΙΚΗ ΚΑΤΑΤΑΞΗ' : `ΜΕΤΑ ΤΟΝ ΓΥΡΟ ${qid.slice(1)}`));
+    if (fin && teams[0]) w.append(qEl('h1', 'qz-big', `🏆 ${teams[0].name}`));
+    const max = Math.max(1, ...teams.map(t => t.total)), list = qEl('div', 'qz-rank');
+    teams.slice(0, fin ? 10 : 8).forEach((t, k) => { const row = qEl('div', 'qz-row'); row.style.animationDelay = (k * .09) + 's';
+      const bar = qEl('i'); bar.style.width = Math.max(3, t.total / max * 100) + '%';
+      row.append(qEl('b', 'qz-pos', ['🥇', '🥈', '🥉'][k] || (k + 1)), qEl('span', 'qz-name', t.name), qEl('span', 'qz-barw'), qEl('em', 'qz-pts', t.total));
+      row.children[2].appendChild(bar); list.appendChild(row); });
+    if (!teams.length) list.appendChild(qEl('p', 'qz-sub', 'Δεν υπάρχουν πόντοι ακόμα.'));
+    w.appendChild(list);
+    if (fin && teams.length > 1 && teams[0].total === teams[1].total) w.appendChild(qEl('p', 'qz-sub', 'Ισοπαλία στην κορυφή: η σειρά βγήκε από τον tiebreaker.'));
+    box.appendChild(w); if (fin) confetti(); return; }
+  const info = window.QUIZ_Q(qid); if (!info) return;
+  /* --- tiebreaker --- */
+  if (info.tb) { const w = qEl('div', 'qz-q');
+    w.append(qEl('div', 'qz-pill', 'TIEBREAKER · ΚΟΝΤΙΝΟΤΕΡΟΣ ΑΡΙΘΜΟΣ'), qEl('h1', 'qz-text', info.q.text));
+    if (ph === 'open') { w.append(qEl('div', 'qz-sub', tieAtTop() ? `Παίζουν οι ομάδες που ισοβαθμούν στην κορυφή · ${ans.size} απάντησαν` : 'Δεν υπάρχει ισοπαλία στην κορυφή: πάμε στα αποτελέσματα →')); startTimer(w, info.q.time); }
+    else { const rows = [...ans.values()].map(a => ({ a, n: parseFloat(String(a.text).replace(',', '.')), t: teams.find(t => t.dev === a.device) })).filter(x => isFinite(x.n)).sort((x, y) => Math.abs(x.n - info.q.answer) - Math.abs(y.n - info.q.answer));
+      w.append(qEl('div', 'qz-answer', `Σωστή απάντηση: ${info.q.answer}`));
+      const l = qEl('div', 'qz-rank'); rows.slice(0, 6).forEach((x, k) => { const r = qEl('div', 'qz-row'); r.append(qEl('b', 'qz-pos', k ? k + 1 : '🎯'), qEl('span', 'qz-name', x.t ? x.t.name : '—'), qEl('span', 'qz-barw'), qEl('em', 'qz-pts', x.n)); l.appendChild(r); });
+      w.append(l, qEl('p', 'qz-note', info.q.note)); }
+    box.appendChild(w); return; }
+  /* --- ερώτηση --- */
+  const w = qEl('div', 'qz-q');
+  const top = qEl('div', 'qz-top'); top.append(qEl('div', 'qz-pill', `${info.round.title.toUpperCase()} · ${info.index + 1}/${info.round.questions.length}`));
+  w.append(top, qEl('h1', 'qz-text', info.q.text));
+  if (info.q.code) w.appendChild(qEl('pre', 'qz-code', info.q.code));
+  const counts = [0, 0, 0, 0]; ans.forEach(a => { const k = QLET.indexOf(String(a.text).charAt(0)); if (k >= 0) counts[k]++; });
+  const tot = Math.max(1, ans.size), grid = qEl('div', 'qz-grid');
+  info.q.options.forEach((o, k) => { const t = qEl('div', 'qz-opt'); t.style.setProperty('--c', QCOLS[k]);
+    t.append(qEl('b', null, QLET[k]), qEl('span', null, o));
+    if (ph === 'reveal') { t.classList.add(k === info.q.correct ? 'ok' : 'dim'); const f = qEl('i', 'qz-fill'); f.style.width = (counts[k] / tot * 100) + '%'; t.append(f, qEl('em', 'qz-cnt', counts[k])); }
+    grid.appendChild(t); });
+  w.appendChild(grid);
+  if (ph === 'open') {
+    const bar = qEl('div', 'qz-teams'); bar.appendChild(qEl('span', 'qz-sub', `✋ ${ans.size}${named.length ? ' / ' + named.length : ''} ομάδες απάντησαν`));
+    named.forEach(t => bar.appendChild(qEl('span', 'qz-chip' + (ans.has(t.dev) ? ' on' : ''), t.name))); w.appendChild(bar);
+    startTimer(top, info.time);
+  } else {
+    const side = qEl('div', 'qz-after'); side.append(qEl('p', 'qz-note', '💡 ' + info.q.note));
+    const mini = qEl('div', 'qz-mini'); mini.appendChild(qEl('div', 'qz-sub', 'Κατάταξη'));
+    teams.slice(0, 5).forEach((t, k) => { const r = qEl('div', 'qz-mrow'); r.append(qEl('b', null, k + 1), qEl('span', null, t.name), qEl('em', null, t.total + (t.last ? `  +${t.last}` : ''))); mini.appendChild(r); });
+    side.appendChild(mini); w.appendChild(side);
+  }
+  box.appendChild(w);
+}
+function startTimer(host, secs) {
+  const t0 = Date.parse((ST.opened || {})[ST.qid] || '') || Date.now(), dur = secs * 1000, ring = qEl('div', 'qz-timer'); host.appendChild(ring);
+  const tick = () => { const left = Math.max(0, (t0 + dur - Date.now()) / 1000); ring.textContent = left > 0 ? Math.ceil(left) : '⏱';
+    ring.style.setProperty('--p', (left / secs * 100) + '%'); ring.classList.toggle('low', left <= 5);
+    if (left <= 0 && ST.admin && ST.phase === 'open' && QZ.autoRevealed !== ST.qid && Date.now() - (t0 + dur) > 1500) { QZ.autoRevealed = ST.qid; writeStep(ST.qid, 'reveal').catch(handleMcpError); } };
+  tick(); QZ.timer = setInterval(tick, 200);
+}
+function confetti() {
+  const host = $('quiz'); for (let k = 0; k < 70; k++) { const c = qEl('i', 'qz-conf'); c.style.left = Math.random() * 100 + 'vw'; c.style.background = QCOLS[k % 4]; c.style.animationDelay = Math.random() * 2 + 's'; c.style.animationDuration = 3 + Math.random() * 3 + 's'; host.appendChild(c); }
+}
 
 /* ===== Ταυτότητα larissa-devs: λογότυπο & αυτοκόλλητα (SVG) ===== */
 const BR = { m: '#7a1d3c', m2: '#a3294f', cr: '#f1e9dd', ink: '#1d1a1b', pk: '#d98aa5' };

@@ -93,3 +93,317 @@ window.POLL_STEP = function (qid) {
   const k = q.group || q.id, parts = Q.filter(x => (x.group || x.id) === k);
   return { key: k, n: keys.indexOf(k) + 1, total: keys.length, parts, part: parts.indexOf(q) };
 };
+
+// ===== Quiz (ερωτήσεις: Βαγγέλης Λώλος). Παίζουν ομάδες: ένα κινητό = μία ομάδα. =====
+window.POLL_CONFIG.quiz = {
+ "points": 100,
+ "speedBonus": 50,
+ "rounds": [
+  {
+   "id": "r1",
+   "title": "Γύρος 1",
+   "subtitle": "Χριστούγεννα με tech twist",
+   "time": 30,
+   "questions": [
+    {
+     "id": "z1.1",
+     "text": "Το 1955 ένα παιδί τηλεφώνησε για να μιλήσει με τον Άγιο Βασίλη και το σήκωσε ένα αμερικανικό στρατιωτικό κέντρο αεράμυνας. Έτσι γεννήθηκε το «NORAD Tracks Santa». Πώς συνέβη;",
+     "options": [
+      "Λάθος αριθμός σε διαφήμιση των καταστημάτων Sears",
+      "Hack στο τηλεφωνικό κέντρο",
+      "Διαφημιστική καμπάνια της Coca-Cola",
+      "Εντολή του Προέδρου Αϊζενχάουερ"
+     ],
+     "correct": 0,
+     "note": "Ο συνταγματάρχης Harry Shoup το έπαιξε Άγιος Βασίλης, και η παράδοση συνεχίζεται 70 χρόνια."
+    },
+    {
+     "id": "z1.2",
+     "text": "Ποιο ήταν το κείμενο του πρώτου SMS που στάλθηκε ποτέ, τον Δεκέμβριο του 1992;",
+     "options": [
+      "\"Hello World\"",
+      "\"Merry Christmas\"",
+      "\"Testing 1 2 3\"",
+      "\"Happy New Year\""
+     ],
+     "correct": 1,
+     "note": "Στάλθηκε από υπολογιστή σε κινητό, γιατί τα κινητά της εποχής δεν μπορούσαν ακόμα να γράψουν μηνύματα."
+    },
+    {
+     "id": "z1.3",
+     "text": "Τον Δεκέμβριο του 1987 ένα από τα πρώτα worms παρέλυσε τα BITNET, EARN και το εσωτερικό δίκτυο της IBM, ζωγραφίζοντας στην οθόνη ένα χριστουγεννιάτικο δέντρο. Σε ποια γλώσσα ήταν γραμμένο;",
+     "options": [
+      "COBOL",
+      "C",
+      "REXX",
+      "BASIC"
+     ],
+     "correct": 2,
+     "note": "Λεγόταν «CHRISTMA EXEC», γιατί το IBM VM δεχόταν ονόματα αρχείων μόνο μέχρι 8 χαρακτήρες. Το ILOVEYOU του 2000 δούλευε ουσιαστικά με τον ίδιο μηχανισμό."
+    },
+    {
+     "id": "z1.4",
+     "text": "Το «Xmas scan» του nmap (-sX) πήρε το όνομά του επειδή το πακέτο «ανάβει σαν χριστουγεννιάτικο δέντρο». Ποια TCP flags ενεργοποιεί;",
+     "options": [
+      "SYN, ACK",
+      "FIN, PSH, URG",
+      "Μόνο RST",
+      "Κανένα"
+     ],
+     "correct": 1,
+     "note": "Το «Κανένα» είναι το NULL scan (-sN)."
+    },
+    {
+     "id": "z1.5",
+     "text": "Γιατί οι προγραμματιστές μπερδεύουν το Halloween με τα Χριστούγεννα;",
+     "options": [
+      "Επειδή OCT 31 == DEC 25",
+      "Επειδή και τα δύο πέφτουν σε release freeze",
+      "Επειδή και τα δύο τελειώνουν σε production incident",
+      "Επειδή το 31 και το 25 είναι πρώτοι αριθμοί"
+     ],
+     "correct": 0,
+     "note": "Το 31 στο οκταδικό είναι 25 στο δεκαδικό. Και, για την ιστορία, το 25 δεν είναι πρώτος."
+    },
+    {
+     "id": "z1.6",
+     "text": "Τα πρώτα μουσικά όργανα που παίχτηκαν ποτέ στο διάστημα, μια φυσαρμόνικα και κουδουνάκια στο Gemini 6 το 1965, έπαιξαν ποιο τραγούδι;",
+     "options": [
+      "Silent Night",
+      "Space Oddity",
+      "White Christmas",
+      "Jingle Bells"
+     ],
+     "correct": 3,
+     "note": "Οι Schirra και Stafford ανέφεραν πρώτα στο Mission Control ένα «UFO» με πιλότο ντυμένο στα κόκκινα, και μετά έπαιξαν το Jingle Bells με όργανα που είχαν περάσει κρυφά στο σκάφος."
+    }
+   ]
+  },
+  {
+   "id": "r2",
+   "title": "Γύρος 2",
+   "subtitle": "Ιστορία του dev & tech",
+   "time": 30,
+   "questions": [
+    {
+     "id": "z2.1",
+     "text": "Το 1947, στον υπολογιστή Harvard Mark II, βρέθηκε το πρώτο «πραγματικό» bug, κολλημένο με σελοτέιπ στο ημερολόγιο λειτουργίας. Τι ήταν;",
+     "options": [
+      "Μια κατσαρίδα",
+      "Ένας σκόρος",
+      "Μια αράχνη",
+      "Ένα ποντικάκι"
+     ],
+     "correct": 1,
+     "note": "Η Grace Hopper έκανε διάσημη την ιστορία. Η σελίδα με τον σκόρο βρίσκεται σήμερα στο Smithsonian."
+    },
+    {
+     "id": "z2.2",
+     "text": "Σε πόσες μέρες έγραψε ο Brendan Eich το πρώτο prototype της JavaScript, το 1995;",
+     "options": [
+      "3",
+      "10",
+      "30",
+      "100"
+     ],
+     "correct": 1,
+     "note": "Αρχικά λεγόταν Mocha, μετά LiveScript, και τελικά JavaScript για λόγους marketing."
+    },
+    {
+     "id": "z2.3",
+     "text": "Γιατί ο Linus Torvalds έφτιαξε το Git το 2005;",
+     "options": [
+      "Του το ζήτησε το GitHub",
+      "Ο Linux kernel έφευγε από το SVN",
+      "Ανακλήθηκε η δωρεάν άδεια του BitKeeper",
+      "Για να ανταγωνιστεί τη Microsoft"
+     ],
+     "correct": 2,
+     "note": "Η πρώτη έκδοση ήταν έτοιμη μέσα σε λίγες μέρες. Το GitHub ήρθε το 2008."
+    },
+    {
+     "id": "z2.4",
+     "text": "Από πού πήρε το όνομά της η Python;",
+     "options": [
+      "Από τον Πύθωνα των Δελφών",
+      "Από το φίδι",
+      "Από τους Monty Python",
+      "Είναι ακρωνύμιο"
+     ],
+     "correct": 2,
+     "note": "Ο Guido van Rossum διάβαζε τα σενάρια του Monty Python's Flying Circus όταν ξεκίνησε τη γλώσσα."
+    },
+    {
+     "id": "z2.5",
+     "text": "Ποιο ήταν το πρώτο μήνυμα που στάλθηκε ποτέ στο ARPANET, το 1969;",
+     "options": [
+      "HELLO",
+      "LO",
+      "LOGIN",
+      "TEST"
+     ],
+     "correct": 1,
+     "note": "Ήθελαν να γράψουν LOGIN, αλλά το σύστημα κράσαρε μετά από δύο γράμματα."
+    },
+    {
+     "id": "z2.6",
+     "text": "Το τιμόνι στο λογότυπο του Kubernetes έχει 7 ακτίνες. Γιατί;",
+     "options": [
+      "Οι ιδρυτές ήταν 7",
+      "Από την Seven of Nine του Star Trek",
+      "Τα 7 layers του OSI",
+      "Το 7 είναι ο τυχερός αριθμός της Google"
+     ],
+     "correct": 1,
+     "note": "Το αρχικό κωδικό όνομα στη Google ήταν «Project Seven». Και φυσικά, Kubernetes = κυβερνήτης."
+    }
+   ]
+  },
+  {
+   "id": "r3",
+   "title": "Γύρος 3",
+   "subtitle": "Xmas × Code",
+   "time": 30,
+   "questions": [
+    {
+     "id": "z3.1",
+     "text": "Τι τυπώνει;",
+     "code": "console.log(\"🎄\".length);",
+     "time": 40,
+     "options": [
+      "1",
+      "2",
+      "4",
+      "undefined"
+     ],
+     "correct": 1,
+     "note": "Το 🎄 (U+1F384) είναι εκτός BMP, άρα σε UTF-16 πιάνει δύο code units (surrogate pair)."
+    },
+    {
+     "id": "z3.2",
+     "text": "Τι τυπώνει η Python;",
+     "code": "print(\"Ho\" * 3)",
+     "time": 40,
+     "options": [
+      "Ho Ho Ho",
+      "HoHoHo",
+      "TypeError",
+      "Ho3"
+     ],
+     "correct": 1,
+     "note": "Το * σε string το επαναλαμβάνει, χωρίς κενά."
+    },
+    {
+     "id": "z3.3",
+     "text": "Ο Άγιος Βασίλης ταξινομεί ημερομηνίες του Δεκεμβρίου σε JavaScript. Τι παίρνει;",
+     "code": "[25, 1, 10, 3].sort()",
+     "time": 40,
+     "options": [
+      "[1, 3, 10, 25]",
+      "[1, 10, 25, 3]",
+      "[25, 10, 3, 1]",
+      "[25, 1, 10, 3]"
+     ],
+     "correct": 1,
+     "note": "Χωρίς compare function, το sort() συγκρίνει τα στοιχεία ως strings. Σωστά: .sort((a, b) => a - b)"
+    },
+    {
+     "id": "z3.4",
+     "text": "Το 🎃 είναι το U+1F383. Ποιο emoji είναι το αμέσως επόμενο, το U+1F384;",
+     "options": [
+      "🎅",
+      "🎁",
+      "🎄",
+      "⛄"
+     ],
+     "correct": 2,
+     "note": "Halloween και Χριστούγεννα, γείτονες και στο Unicode. Το 🎅 είναι το U+1F385."
+    },
+    {
+     "id": "z3.5",
+     "text": "Ο server του Αγίου Βασίλη ξέρει ποιος είσαι, αλλά είσαι στη λίστα με τα άτακτα παιδιά. Ποιο status code παίρνεις όταν ζητάς δώρα;",
+     "options": [
+      "401 Unauthorized",
+      "403 Forbidden",
+      "404 Not Found",
+      "418 I'm a teapot"
+     ],
+     "correct": 1,
+     "note": "401 = δεν ξέρουμε ποιος είσαι. 403 = ξέρουμε ποιος είσαι, και η απάντηση είναι όχι."
+    },
+    {
+     "id": "z3.6",
+     "text": "Ο Άγιος Βασίλης έκανε κατά λάθος commit και push τη λίστα με τα άτακτα παιδιά σε public repo. Ποια εντολή λύνει το πρόβλημα;",
+     "options": [
+      "git revert HEAD",
+      "git reset --hard HEAD~1",
+      "git commit --amend",
+      "Καμία: ό,τι έγινε push είναι πλέον δημόσιο"
+     ],
+     "correct": 3,
+     "note": "Το revert κρατά τη λίστα στο history, και ένα force push δεν σβήνει clones, forks και caches. Θεώρησέ το διαρροή."
+    }
+   ]
+  }
+ ],
+ "tiebreaker": {
+  "id": "ztb",
+  "text": "Σε ποια χρονιά στάλθηκε το πρώτο email ανάμεσα σε δύο υπολογιστές, από τον Ray Tomlinson;",
+  "answer": 1971,
+  "time": 30,
+  "note": "Ο Tomlinson διάλεξε το @ για να χωρίσει τον χρήστη από τον υπολογιστή."
+ }
+};
+// Σειρά της βραδιάς. 'quiz' = όλοι οι γύροι + tiebreaker (αν χρειαστεί) + τελική κατάταξη.
+window.POLL_CONFIG.flow = ['q1a', 'q1b', 'q1c', 'q2', 'q3', 'q4', 'quiz'];
+
+// Όλα τα βήματα με τη σειρά: {qid, phase, kind}
+window.POLL_STEPS = function () {
+  const C = window.POLL_CONFIG, out = [];
+  (C.flow || C.questions.map(q => q.id)).forEach(f => {
+    if (f !== 'quiz') { out.push({ qid: f, phase: null, kind: 'poll' }); return; }
+    C.quiz.rounds.forEach((r, i) => {
+      out.push({ qid: r.id, phase: 'intro', kind: 'intro', round: i });
+      r.questions.forEach(q => { out.push({ qid: q.id, phase: 'open', kind: 'quiz', round: i }); out.push({ qid: q.id, phase: 'reveal', kind: 'quiz', round: i }); });
+      out.push({ qid: 'b' + (i + 1), phase: 'board', kind: 'board', round: i });
+    });
+    out.push({ qid: C.quiz.tiebreaker.id, phase: 'open', kind: 'tb' }); out.push({ qid: C.quiz.tiebreaker.id, phase: 'reveal', kind: 'tb' });
+    out.push({ qid: 'final', phase: 'board', kind: 'final' });
+  });
+  return out;
+};
+// Βρες ερώτηση quiz: {q, round, index}
+window.QUIZ_Q = function (qid) {
+  const Z = window.POLL_CONFIG.quiz; if (qid === Z.tiebreaker.id) return { q: Z.tiebreaker, round: null, index: 0, tb: true };
+  for (const [ri, r] of Z.rounds.entries()) { const k = r.questions.findIndex(q => q.id === qid); if (k >= 0) return { q: r.questions[k], round: r, ri, index: k, time: r.questions[k].time || r.time }; }
+  return null;
+};
+// Βαθμολογία: σωστή = 100 + έως 50 για ταχύτητα. Joker (1 ανά γύρο) = διπλοί πόντοι.
+// Απάντηση quiz: "A".."D" (+ "!" για joker). Μετράει η πρώτη απάντηση κάθε ομάδας, μέσα στον χρόνο.
+window.QUIZ_SCORE = function (answers, opened, hidden, liveQid) {
+  const Z = window.POLL_CONFIG.quiz, teams = new Map(), hid = hidden || new Set();
+  const team = dev => { if (!teams.has(dev)) teams.set(dev, { dev, name: '', total: 0, last: 0, rounds: [0, 0, 0], jokers: new Set(), correct: 0, answered: 0, tb: null }); return teams.get(dev); };
+  answers.filter(a => a.qid === 'team' && !hid.has(a.id) && a.device).forEach(a => { team(a.device).name = String(a.text).slice(0, 30); });
+  const first = new Map();
+  answers.forEach(a => { if (!/^z/.test(a.qid) || hid.has(a.id) || !a.device) return; const k = a.qid + '|' + a.device; if (!first.has(k)) first.set(k, a); });
+  const done = Object.keys(opened || {}).filter(q => q !== liveQid && window.QUIZ_Q(q) && !window.QUIZ_Q(q).tb).sort((a, b) => String(opened[a]).localeCompare(String(opened[b])));
+  const lastQ = done[done.length - 1];
+  for (const qid of done) {
+    const info = window.QUIZ_Q(qid), t0 = Date.parse(opened[qid]), dur = info.time * 1000;
+    for (const a of first.values()) {
+      if (a.qid !== qid) continue;
+      const tm = team(a.device), dt = Date.parse(a.created_at) - t0; tm.answered++;
+      if (!(dt <= dur + 3000)) continue;
+      const pick = 'ABCD'.indexOf(String(a.text).charAt(0)); let joker = String(a.text).includes('!');
+      if (joker) { if (tm.jokers.has(info.ri)) joker = false; else tm.jokers.add(info.ri); }
+      if (pick !== info.q.correct) continue;
+      let pts = Z.points + Math.round(Z.speedBonus * Math.max(0, 1 - Math.max(0, dt) / dur)); if (joker) pts *= 2;
+      tm.total += pts; tm.rounds[info.ri] += pts; tm.correct++; if (qid === lastQ) tm.last = pts;
+    }
+  }
+  const tb = window.POLL_CONFIG.quiz.tiebreaker;
+  for (const a of first.values()) if (a.qid === tb.id) { const n = parseFloat(String(a.text).replace(',', '.')); if (isFinite(n)) team(a.device).tb = n; }
+  const list = [...teams.values()].filter(t => t.answered || t.name).map(t => ({ ...t, name: t.name || ('Ομάδα ' + t.dev.slice(0, 4).toUpperCase()) }));
+  list.sort((a, b) => b.total - a.total || ((a.tb == null) - (b.tb == null)) || (a.tb != null && b.tb != null ? Math.abs(a.tb - tb.answer) - Math.abs(b.tb - tb.answer) : 0) || a.name.localeCompare(b.name));
+  return list;
+};

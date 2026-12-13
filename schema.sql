@@ -121,3 +121,33 @@ create policy "read" on public.poll_labels for select to anon using (true);
 revoke all on public.poll_labels from anon, authenticated;
 grant select on public.poll_labels to anon;
 do $$ begin begin alter publication supabase_realtime add table public.poll_labels; exception when duplicate_object then null; end; end $$;
+
+-- v3: quiz (φάσεις, χρόνος ανοίγματος ανά ερώτηση, 1 απάντηση ανά ομάδα, μόνο όσο είναι ανοιχτή)
+alter table public.poll_state add column if not exists phase text;
+alter table public.poll_state add column if not exists opened jsonb not null default '{}'::jsonb;
+create or replace function public.poll_answer_limits() returns trigger language plpgsql as $$
+declare is_quiz boolean := new.qid like 'z%';
+begin
+  if is_quiz then
+    if not exists (select 1 from public.poll_state where session = new.session and qid = new.qid and phase = 'open') then raise exception 'quiz closed'; end if;
+    if exists (select 1 from public.poll_answers where session = new.session and qid = new.qid and device = new.device) then raise exception 'max answers per device reached'; end if;
+  elsif (select count(*) from public.poll_answers where session = new.session and qid = new.qid and device = new.device) >= 3 then
+    raise exception 'max answers per device reached';
+  end if;
+  if (select count(*) from public.poll_answers where session = new.session) >= 3000 then raise exception 'session full'; end if;
+  return new;
+end $$;
+create or replace function public.poll_set_step(p_session text, p_qid text, p_phase text, p_code text) returns jsonb
+language plpgsql security definer set search_path = public, extensions as $$
+declare o jsonb;
+begin
+  if not public.poll_check_admin(p_session, p_code) then return null; end if;
+  insert into public.poll_state(session, qid, phase, opened, updated_at)
+    values (p_session, p_qid, p_phase, case when p_phase = 'open' then jsonb_build_object(p_qid, now()) else '{}'::jsonb end, now())
+  on conflict (session) do update set qid = excluded.qid, phase = excluded.phase, updated_at = now(),
+    opened = case when excluded.phase = 'open' then public.poll_state.opened || jsonb_build_object(excluded.qid, now()) else public.poll_state.opened end
+  returning opened into o;
+  return o;
+end $$;
+revoke all on function public.poll_set_step(text, text, text, text) from public;
+grant execute on function public.poll_set_step(text, text, text, text) to anon;

@@ -36,6 +36,27 @@ textarea{min-height:84px;resize:none}
 @keyframes qin{from{opacity:0;transform:translateY(14px)}}
 .mine-list{display:flex;flex-direction:column;gap:8px;margin-top:18px}
 .mine-list div{background:var(--card);border:1.5px solid var(--line);border-left:3px solid var(--hi);border-radius:6px;padding:10px 12px;font-size:15px}
+.qhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.tchg{font-size:12px;color:var(--mute);text-decoration:underline;cursor:pointer}
+.qq{font-size:22px}
+.code{background:#0b0809;border:1.5px solid var(--line);border-left:3px solid var(--hi);border-radius:8px;padding:12px;font:700 15px 'JetBrains Mono',monospace;white-space:pre-wrap;word-break:break-word;margin:8px 0 4px}
+.qtimer{font:700 15px 'JetBrains Mono',monospace;color:var(--cr);margin:10px 0}
+.qtimer.low{color:#ff9fb3}
+.opts{display:grid;gap:10px}
+.opt{display:flex;gap:12px;align-items:center;text-align:left;background:var(--c);color:#fff;border:0;border-radius:12px;padding:14px;font:700 16px Inter,sans-serif;min-height:58px;cursor:pointer;box-shadow:0 6px 18px #0006}
+.opt b{font:800 18px 'JetBrains Mono',monospace;background:#0004;border-radius:6px;padding:4px 9px}
+.opt:disabled{cursor:default}
+.opt.dim{opacity:.28}
+.opt.picked{outline:3px solid #fff;outline-offset:2px}
+.opt.ok{outline:3px solid #8ef0c0;outline-offset:2px}
+.opt.bad{opacity:.55;text-decoration:line-through}
+.joker{margin-top:14px;width:100%;background:transparent;border:1.5px dashed var(--cr);color:var(--cr);border-radius:999px;padding:12px;font:700 15px Inter,sans-serif;cursor:pointer}
+.joker.on{background:#d9a441;border:0;color:#1d1a1b}
+.joker-info{background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:12px;margin:10px 0;font-weight:600}
+.locked{margin-top:14px;font:700 16px 'JetBrains Mono',monospace;color:var(--cr)}
+.verdict{margin-top:16px;font-weight:900;font-size:26px}
+.verdict.yes{color:#8ef0c0}.verdict.no{color:#ff9fb3}
+.bigrank{font-weight:900;font-size:56px;margin:10px 0;color:var(--cr)}
 .wait{text-align:center;padding:60px 10px}
 .wait .big{font-size:56px;margin-bottom:12px}
 </style>
@@ -59,6 +80,7 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 let shownQ = undefined, sending = false;
 function mine(qid) { return P.state.answers.filter(a => a.qid === qid && a.device === DEV); }
 function render(force) {
+  if (isQuizStep(P.state.qid)) { renderQuiz(force); return; }
   const qid = P.state.qid, q = P.question(qid), st = window.POLL_STEP(qid), key = st ? st.key : null;
   if (!force && shownQ === key && document.getElementById('send')) { renderMine(); return; }
   if (!force && shownQ === key) return;
@@ -119,10 +141,82 @@ async function send() {
   if (ok) toast('Στάλθηκε! Δες την οθόνη 👀');
   sending = false; renderMine();
 }
+
+/* ===================== QUIZ (ομάδες) ===================== */
+const Z = C.quiz, LET = 'ABCD', QCOL = ['#c2365f', '#2f9e8f', '#d9a441', '#4f7cac'];
+function isQuizStep(qid) { return !!qid && (!!window.QUIZ_Q(qid) || /^r\d$/.test(qid) || /^b\d$/.test(qid) || qid === 'final'); }
+function myTeam() { const t = P.state.answers.filter(a => a.qid === 'team' && a.device === DEV && !P.state.hidden.has(a.id)); return t.length ? t[t.length - 1].text : ''; }
+function myQuiz(qid) { return P.state.answers.find(a => a.qid === qid && a.device === DEV); }
+function jokerUsed(ri) { return Z.rounds[ri].questions.some(q => { const a = myQuiz(q.id); return a && String(a.text).includes('!'); }); }
+let quizKey = null, qTimer = null, jokerOn = false;
+function renderQuiz(force) {
+  const qid = P.state.qid, ph = P.state.phase, key = qid + '|' + ph + '|' + (myTeam() ? 1 : 0);
+  if (!force && quizKey === key) return; quizKey = key; shownQ = undefined; clearInterval(qTimer);
+  const v = $('view'); v.textContent = '';
+  const card = el('section', 'qcard'); v.appendChild(card);
+  const team = myTeam();
+  // όνομα ομάδας (μία φορά)
+  if (!team) {
+    card.append(el('div', 'qnum', '🎄 QUIZ'), el('h1', null, 'Πώς λέγεται η ομάδα σας;'), el('p', 'sub', 'Ένα κινητό ανά ομάδα. Το όνομα θα φαίνεται στην οθόνη.'));
+    const inp = el('input', 'finp'); inp.maxLength = 30; inp.placeholder = 'π.χ. Τα Bugs του Αϊ-Βασίλη'; inp.id = 'teamIn';
+    const btn = el('button', 'btn', 'Μπαίνουμε στο παιχνίδι'); const err = el('div', 'err');
+    btn.onclick = async () => { const t = P.clean(inp.value, 30); if (t.length < 2) { err.textContent = 'Γράψτε ένα όνομα.'; return; } btn.disabled = true;
+      try { await P.backend.answer({ id: P.uuid(), session: P.SESSION, qid: 'team', device: DEV, text: t }); } catch (e) { err.textContent = 'Δεν στάλθηκε. Ξαναδοκιμάστε.'; btn.disabled = false; } };
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') btn.click(); });
+    card.append(inp, btn, err); return;
+  }
+  const head = el('div', 'qhead'); head.append(el('span', 'qnum', '🎄 ' + team), el('span', 'tchg', 'αλλαγή'));
+  head.lastChild.onclick = () => { const n = prompt('Νέο όνομα ομάδας', team); if (n && P.clean(n, 30).length > 1) P.backend.answer({ id: P.uuid(), session: P.SESSION, qid: 'team', device: DEV, text: P.clean(n, 30) }).catch(() => toast('Δεν άλλαξε')); };
+  card.append(head);
+  const ri = /^r(\d)$/.exec(qid);
+  if (ri) { const r = Z.rounds[+ri[1] - 1];
+    card.append(el('h1', null, r.title + ': ' + r.subtitle), el('p', 'sub', `${r.questions.length} ερωτήσεις. Κάθε σωστή φέρνει 100 πόντους, και έως 50 ακόμα αν απαντήσετε γρήγορα.`), el('div', 'joker-info', '🃏 Έχετε ένα joker σε αυτόν τον γύρο: διπλασιάζει τους πόντους μιας ερώτησης.'), el('p', 'sub', 'Δείτε την οθόνη 👀'));
+    return; }
+  if (/^b\d$/.test(qid) || qid === 'final') { const list = window.QUIZ_SCORE(P.state.answers, P.state.opened, P.state.hidden, null), k = list.findIndex(t => t.dev === DEV);
+    card.append(el('h1', null, qid === 'final' ? '🏆 Τελική κατάταξη' : '🏆 Κατάταξη'), el('div', 'bigrank', k >= 0 ? `${k + 1}η θέση` : '—'), el('p', 'sub', k >= 0 ? `${list[k].total} πόντοι · ${list[k].correct} σωστές` : 'Δεν έχετε πόντους ακόμα.'), el('p', 'sub', 'Δείτε την οθόνη 👀'));
+    return; }
+  const info = window.QUIZ_Q(qid); if (!info) return;
+  const mineA = myQuiz(qid);
+  if (info.tb) {
+    card.append(el('div', 'qnum', 'TIEBREAKER'), el('h1', null, info.q.text));
+    if (ph === 'open' && !mineA) { const inp = el('input', 'finp'); inp.type = 'number'; inp.inputMode = 'numeric'; inp.placeholder = 'Ένας αριθμός'; const btn = el('button', 'btn', 'Κλείδωσε'); const err = el('div', 'err');
+      btn.onclick = async () => { const n = inp.value.trim(); if (!n) return; btn.disabled = true; try { await P.backend.answer({ id: P.uuid(), session: P.SESSION, qid, device: DEV, text: n }); } catch (e) { err.textContent = /closed/.test(e.message) ? 'Έκλεισε ο χρόνος.' : 'Δεν στάλθηκε.'; btn.disabled = false; } };
+      card.append(inp, btn, err); }
+    else card.append(el('div', 'locked', mineA ? '🔒 ' + mineA.text : (ph === 'reveal' ? 'Σωστό: ' + info.q.answer : 'Περιμένετε…')));
+    if (ph === 'reveal') card.append(el('p', 'sub', 'Σωστή απάντηση: ' + info.q.answer + '. ' + info.q.note));
+    return; }
+  card.append(el('div', 'qnum', `${info.round.title} · ερώτηση ${info.index + 1}/${info.round.questions.length}`), el('h1', 'qq', info.q.text));
+  if (info.q.code) card.append(el('pre', 'code', info.q.code));
+  const timer = el('div', 'qtimer'); card.append(timer);
+  const opts = el('div', 'opts'); card.append(opts);
+  const pick = mineA ? LET.indexOf(String(mineA.text).charAt(0)) : -1;
+  info.q.options.forEach((o, k) => { const b = el('button', 'opt'); b.style.setProperty('--c', QCOL[k]); b.append(el('b', null, LET[k]), el('span', null, o));
+    if (ph === 'reveal') { b.disabled = true; if (k === info.q.correct) b.classList.add('ok'); else if (k === pick) b.classList.add('bad'); else b.classList.add('dim'); }
+    else if (mineA) { b.disabled = true; b.classList.add(k === pick ? 'picked' : 'dim'); }
+    else b.onclick = () => answerQuiz(qid, k, b);
+    opts.appendChild(b); });
+  if (ph === 'open' && !mineA && !jokerUsed(info.ri)) {
+    const j = el('button', 'joker' + (jokerOn ? ' on' : ''), jokerOn ? '🃏 Joker ενεργό: διπλοί πόντοι' : '🃏 Παίξτε το joker σε αυτή (x2)');
+    j.onclick = () => { jokerOn = !jokerOn; renderQuiz(true); }; card.append(j);
+  }
+  if (mineA && ph === 'open') card.append(el('div', 'locked', '🔒 Κλειδώσατε: ' + LET[pick] + (String(mineA.text).includes('!') ? ' · 🃏 joker' : '')));
+  if (ph === 'reveal') { const ok = pick === info.q.correct; card.append(el('div', 'verdict ' + (ok ? 'yes' : 'no'), mineA ? (ok ? '🎉 Σωστό!' : '❌ Λάθος') : '⏱ Δεν προλάβατε'), el('p', 'sub', info.q.note)); }
+  if (ph === 'open') { const t0 = Date.parse((P.state.opened || {})[qid] || '') || Date.now(), dur = info.time * 1000;
+    const tick = () => { const left = Math.max(0, Math.ceil((t0 + dur - Date.now()) / 1000)); timer.textContent = left ? '⏱ ' + left + '″' : '⏱ Τέλος χρόνου';
+      timer.classList.toggle('low', left <= 5); if (!left) { clearInterval(qTimer); opts.querySelectorAll('button').forEach(b => b.disabled = true); } };
+    tick(); qTimer = setInterval(tick, 250); }
+}
+async function answerQuiz(qid, k, btn) {
+  const txt = LET[k] + (jokerOn ? '!' : ''); document.querySelectorAll('.opt').forEach(b => b.disabled = true); btn.classList.add('picked');
+  try { await P.backend.answer({ id: P.uuid(), session: P.SESSION, qid, device: DEV, text: txt }); jokerOn = false; renderQuiz(true); }
+  catch (e) { toast(/closed/.test(e.message) ? 'Έκλεισε η ερώτηση' : /max answers/.test(e.message) ? 'Έχετε ήδη απαντήσει' : 'Δεν στάλθηκε, ξαναδοκιμάστε'); renderQuiz(true); }
+}
+
 P.on(ev => {
   if (ev.kind === 'status') $('liveTxt').textContent = ev.status === 'DEMO' ? 'δοκιμαστική λειτουργία' : ev.status === 'SUBSCRIBED' ? 'ζωντανά' : 'σύνδεση…';
-  if (ev.kind === 'init' || ev.kind === 'question') render(ev.kind === 'question');
-  if (ev.kind === 'answer' && ev.row.device === DEV) renderMine();
+  if (ev.kind === 'init' || ev.kind === 'question') render(false);
+  if (ev.kind === 'answer' && ev.row.device === DEV) { if (isQuizStep(P.state.qid)) renderQuiz(true); else renderMine(); }
+  if (ev.kind === 'answer' && ev.row.qid === 'team') { if (isQuizStep(P.state.qid)) renderQuiz(true); }
 });
 render(true);
 P.init().catch(e => { console.error(e); $('liveTxt').textContent = 'πρόβλημα σύνδεσης'; });
