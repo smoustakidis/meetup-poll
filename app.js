@@ -14,7 +14,9 @@
   const listeners = new Set();
   const emit = ev => { for (const f of listeners) { try { f(ev, state); } catch (e) { console.error(e); } } };
   function addAnswer(row, silent) {
-    if (!row || state.answers.some(a => a.id === row.id)) return false;
+    if (!row) return false;
+    const old = state.answers.find(a => a.id === row.id);
+    if (old) { if (row.created_at && !old.created_at) { old.created_at = row.created_at; if (!silent) emit({ kind: 'answer', row: old }); } return false; }
     state.answers.push(row); if (!silent) emit({ kind: 'answer', row }); return true;
   }
   function setQ(qid, silent, phase, opened) {
@@ -51,7 +53,7 @@
           .on('postgres_changes', { event: '*', schema: 'public', table: 'poll_labels', filter: f }, p => wantLabels && p.new && label(p.new))
           .subscribe(status => emit({ kind: 'status', status }));
       },
-      async answer(row) { ok(await sb.from('poll_answers').insert(row)); addAnswer(row); },
+      async answer(row) { const r = ok(await sb.from('poll_answers').insert(row).select('id,created_at')); addAnswer({ ...row, created_at: r && r[0] && r[0].created_at }); },
       async setQuestion(qid, code) { const okk = ok(await sb.rpc('poll_set_question', { p_session: SESSION, p_qid: qid, p_code: code })); if (!okk) throw new Error('Λάθος κωδικός διαχειριστή'); setQ(qid); },
       async reset(scope, code) { const r = ok(await sb.rpc('poll_reset', { p_session: SESSION, p_scope: scope, p_code: code })); if (!r) throw new Error('Λάθος κωδικός διαχειριστή'); },
       async setStep(qid, phase, code) { const r = ok(await sb.rpc('poll_set_step', { p_session: SESSION, p_qid: qid, p_phase: phase || null, p_code: code })); if (!r) throw new Error('Λάθος κωδικός διαχειριστή'); setQ(qid, false, phase, r); },

@@ -177,6 +177,25 @@ body.admin .grp.adm{display:flex}
 .rsb button.danger{background:#7a1d3c;border-color:#c2365f}
 #rsErr{color:#ff9fb3;font-weight:700;min-height:20px;margin-top:8px}
 .rsc{margin-top:4px;background:transparent;border:0;color:#cfc4c8;text-decoration:underline;cursor:pointer;font:600 14px var(--disp)}
+
+/* ανασκόπηση: γεμίζει όλη την οθόνη */
+.qz-review{left:2.5vw;right:2.5vw;top:88px;bottom:18px}
+.qz-review .qz-rgrid{grid-template-rows:repeat(2,minmax(0,1fr));gap:clamp(10px,1.4vh,18px)}
+.qz-review .qz-rc{min-height:0;overflow:hidden}
+.qz-review .qz-rnote{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.qz-review .qz-rc{display:flex;flex-direction:column;padding:18px 22px}
+.qz-review .qz-rq{font-size:clamp(15px,min(1.45vw,2.6vh),30px);-webkit-line-clamp:4}
+.qz-review .qz-rnum{font-size:clamp(14px,1vw,20px)}
+.qz-review .qz-ra{font-size:clamp(16px,min(1.8vw,3.2vh),38px);padding:10px 14px;margin-top:auto}
+.qz-review .qz-ra b{font-size:clamp(16px,1.3vw,26px)}
+.qz-review .qz-rbar{height:9px;margin-top:12px}
+.qz-review .qz-rstat{font-size:clamp(13px,.95vw,19px)}
+.qz-review .qz-rnote{font-size:clamp(12px,min(1.05vw,1.9vh),21px)}
+.qz-review.all .qz-rgrid{grid-template-rows:repeat(6,minmax(0,1fr));gap:8px 14px}
+.qz-review.all .qz-rc{padding:8px 12px}
+.qz-review.all .qz-rq{font-size:clamp(11px,min(.95vw,1.7vh),19px);-webkit-line-clamp:1}
+.qz-review.all .qz-ra{font-size:clamp(12px,min(1.1vw,2vh),22px);padding:5px 10px;margin-top:6px}
+.qz-review.all .qz-ra b{font-size:clamp(12px,.9vw,18px)}
 #bSim{display:none}
 #rbar{position:absolute;z-index:4;left:0;top:0;height:6px;width:0;background:linear-gradient(90deg,#f1e9dd,#ffd166);transition:width .3s}
 body[data-viz=map] .ticker,body[data-viz=map] .legend{display:none!important}
