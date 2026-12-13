@@ -118,6 +118,7 @@ function handleMcpError(e) {
   status('data', 'err', msg); console.warn('mcp', e);
 }
 async function writeQuestion(qid) {
+  if (!ST.claude && !params.get('admin') && window.Poll && window.Poll.backend.mode !== 'demo') { setQuestion(qid); return; }   // θεατής: αλλάζει μόνο τη δική του οθόνη
   if (ST.claude) { await sql(`insert into public.poll_state(session, qid, updated_at) values ('${esc(SESSION)}', '${esc(qid)}', now()) on conflict (session) do update set qid = excluded.qid, updated_at = now() returning qid`); setQuestion(qid); }
   else await window.Poll.backend.setQuestion(qid, params.get('admin') || '');
 }
@@ -261,7 +262,7 @@ addEventListener('keydown', e => {
   if (e.key === '1') setViz('atlas'); if (e.key === '2') setViz('tree'); if (e.key === '3') setViz('sphere'); if (e.key === '4') setViz('reveal');
   if (e.key === 'r' || e.key === 'R') startReplay();
   if (e.key === 's' || e.key === 'S') $('bSnow').click(); if (e.key === 'f' || e.key === 'F') $('bFull').click();
-  if (!ST.admin) return; if (e.key === 'ArrowRight' || e.key === 'PageDown') stepQ(1); if (e.key === 'ArrowLeft' || e.key === 'PageUp') stepQ(-1);
+  if (e.key === 'ArrowRight' || e.key === 'PageDown') stepQ(1); if (e.key === 'ArrowLeft' || e.key === 'PageUp') stepQ(-1);
 });
 
 /* ---------- Βρόχος ---------- */
