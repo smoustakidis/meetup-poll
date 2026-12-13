@@ -251,7 +251,7 @@ function stepQ(d) { const i = C.questions.findIndex(q => q.id === ST.qid), n = i
 function setViz(v) {
   S.viz = v; document.body.dataset.viz = v; document.querySelectorAll('[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === v));
   const gl = v === 'sphere'; cv.style.display = gl ? 'none' : 'block'; $('gl').style.display = gl ? 'block' : 'none';
-  if (gl) { initGL(); glDirty = true; } RV.key = '';
+  if (gl && window.THREE) { initGL(); glDirty = true; } RV.key = '';
 }
 document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => setViz(b.dataset.v));
 $('bReplay').onclick = startReplay; $('bPrev').onclick = () => stepQ(-1); $('bNext').onclick = () => stepQ(1);
@@ -259,7 +259,7 @@ $('bSnow').onclick = () => { S.xmas = !S.xmas; $('bSnow').classList.toggle('on',
 $('bFull').onclick = () => { try { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}); } catch (e) {} };
 addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT') return;
-  if (e.key === '1') setViz('atlas'); if (e.key === '2') setViz('tree'); if (e.key === '3') setViz('sphere'); if (e.key === '4') setViz('reveal');
+  if (e.key === '1') setViz('atlas'); if (e.key === '2') setViz('tree'); if (e.key === '3') setViz('map');
   if (e.key === 'r' || e.key === 'R') startReplay();
   if (e.key === 's' || e.key === 'S') $('bSnow').click(); if (e.key === 'f' || e.key === 'F') $('bFull').click();
   if (e.key === 'ArrowRight' || e.key === 'PageDown') stepQ(1); if (e.key === 'ArrowLeft' || e.key === 'PageUp') stepQ(-1);
@@ -269,10 +269,13 @@ addEventListener('keydown', e => {
 function resize() { W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR; if (G.r) { G.r.setSize(W, H, false); G.cam.aspect = W / H; G.cam.updateProjectionMatrix(); } glDirty = true; RV.key = ''; treeKey = ''; }
 addEventListener('resize', resize);
 function frame(now) {
-  if (S.viz === 'sphere') { if (!G.r) initGL(); renderGL(now); $('gl').style.display = 'block'; cv.style.display = 'none'; }
-  else { $('gl').style.display = 'none'; cv.style.display = 'block'; ctx.setTransform(DPR, 0, 0, DPR, 0, 0); (S.viz === 'reveal' ? drawReveal : S.viz === 'tree' ? drawTree : drawAtlas)(now); }
-  drawSnow(now);
+  try { frameInner(now); } catch (e) { console.error(e); }
   requestAnimationFrame(frame);
+}
+function frameInner(now) {
+  if (S.viz === 'sphere' && window.THREE) { if (!G.r) initGL(); renderGL(now); $('gl').style.display = 'block'; cv.style.display = 'none'; }
+  else { $('gl').style.display = 'none'; cv.style.display = 'block'; ctx.setTransform(DPR, 0, 0, DPR, 0, 0); (S.viz === 'map' ? drawVoronoi : S.viz === 'tree' ? drawTree : drawAtlas)(now); }
+  drawSnow(now);
 }
 
 /* ---------- Δοκιμαστική λειτουργία ---------- */
@@ -468,6 +471,117 @@ function drawAtlas(now) {
   const pend = VIEW.c.filter(c => c === VIEW.pending).length;
   if (pend) { ctx.font = `700 14px ${MONO}`; ctx.fillStyle = '#e9e2d8aa'; ctx.fillText(`✦ το AI κατατάσσει ${pend} ${pend === 1 ? 'απάντηση' : 'απαντήσεις'}…`, W * .47, H - 80); }
   if (!hubs.length && !pend) { ctx.font = "800 34px Inter, sans-serif"; ctx.fillStyle = '#f1e9dd'; ctx.fillText('Ο γαλαξίας περιμένει τα πρώτα αστέρια ✦', W * .47, H * .52); }
+}
+
+/* ===== Χάρτης (Voronoi treemap): ο κύκλος μοιράζεται σε περιοχές ανάλογα με τις απαντήσεις =====
+   Επίπεδο 1: κατηγορίες. Επίπεδο 2: οι απαντήσεις (ίδιες/παρόμοιες ενώνονται σε ένα κελί). */
+const VZ = { key: '', cells: [], t0: 0, R: 0, cx: 0, cy: 0, busy: false };
+const VPAL = ['#e8467c', '#c2365f', '#f07aa0', '#a3294f', '#d65a86', '#8a2347', '#f29bb6', '#b8406a', '#6e1a38', '#f5b8c9', '#cf4f78', '#95304f'];
+function vNorm(t) { return String(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\p{L}\p{N}+#. ]/gu, ' ').replace(/\s+/g, ' ').trim(); }
+function vPrng(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
+function vResample(poly, N) {
+  const pts = poly.slice(), L = []; let per = 0;
+  for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length], d = Math.hypot(b[0] - a[0], b[1] - a[1]); L.push(d); per += d; }
+  const out = []; let seg = 0, acc = 0;
+  for (let k = 0; k < N; k++) {
+    const target = per * k / N; while (acc + L[seg] < target && seg < pts.length - 1) { acc += L[seg]; seg++; }
+    const a = pts[seg], b = pts[(seg + 1) % pts.length], f = L[seg] ? (target - acc) / L[seg] : 0; out.push([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]);
+  }
+  const c = out.reduce((s, p) => [s[0] + p[0] / N, s[1] + p[1] / N], [0, 0]);   // ξεκίνα από το πιο «πάνω» σημείο για ομαλό morph
+  let best = 0, bv = 1e9; out.forEach((p, i) => { const v = Math.abs(Math.atan2(p[1] - c[1], p[0] - c[0]) + Math.PI / 2); if (v < bv) { bv = v; best = i; } });
+  return out.slice(best).concat(out.slice(0, best));
+}
+function vLayout() {
+  const gs = groups(), a = AREA(), R = Math.min((W - 520) / 2, (H - 300) / 2), cx = W / 2, cy = 215 + R;
+  VZ.R = R; VZ.cx = cx; VZ.cy = cy;
+  if (!gs.length) { VZ.cells = []; return; }
+  const clip = Array.from({ length: 72 }, (_, k) => [cx + Math.cos(k / 72 * 6.2832) * R, cy + Math.sin(k / 72 * 6.2832) * R]);
+  const data = { children: gs.map(g => {
+    const m = new Map(); g.ids.forEach(i => { const k = vNorm(VIEW.texts[i]) || '…'; if (!m.has(k)) m.set(k, { text: VIEW.texts[i], ids: [] }); m.get(k).ids.push(i); });
+    return { c: g.c, label: g.label, n: g.ids.length, children: [...m.values()].map(v => ({ c: g.c, text: v.text, ids: v.ids, weight: v.ids.length })) };
+  }) };
+  const root = VT.hierarchy(data).sum(d => d.weight || 0);
+  try { VT.voronoiTreemap().clip(clip).prng(vPrng(42)).convergenceRatio(.005).maxIterationCount(70).minWeightRatio(.01)(root); } catch (e) { console.warn('voronoi', e); return; }
+  const old = new Map(VZ.cells.map(c => [c.key, c])), cells = [];
+  const order = gs.map(g => g.c);
+  root.children.forEach(cat => {
+    const ci = order.indexOf(cat.data.c), base = cat.data.c === VIEW.other ? '#6b5a62' : VPAL[ci % VPAL.length];
+    const ck = 'C' + cat.data.c, poly = vResample(cat.polygon, 64);
+    cells.push({ key: ck, cat: true, c: cat.data.c, label: cat.data.label, n: cat.data.n, col: base, to: poly, from: (old.get(ck) || {}).cur || poly.map(() => vCtr(cat.polygon)) });
+    (cat.children || []).forEach((leaf, j) => {
+      const lk = 'L' + cat.data.c + ':' + vNorm(leaf.data.text), lp = vResample(leaf.polygon, 40);
+      cells.push({ key: lk, cat: false, c: cat.data.c, text: leaf.data.text, ids: leaf.data.ids, n: leaf.data.ids.length, col: base, shade: (j % 5) / 5, to: lp, from: (old.get(lk) || {}).cur || lp.map(() => vCtr(leaf.polygon)) });
+    });
+  });
+  // ποιο κομμάτι της περιφέρειας «ανήκει» σε κάθε κατηγορία
+  const cats = cells.filter(c => c.cat), N = 360, own = [];
+  for (let k = 0; k < N; k++) { const a = k / N * 6.2832, p = [cx + Math.cos(a) * (R - 3), cy + Math.sin(a) * (R - 3)]; own.push((cats.find(c => vInside(p, c.to)) || {}).c); }
+  cats.forEach(c => { let best = null, run = null;
+    for (let k = 0; k < N * 2; k++) { const on = own[k % N] === c.c; if (on) { if (!run) run = { s: k, e: k }; else run.e = k; } else if (run) { if (!best || run.e - run.s > best.e - best.s) best = run; run = null; } if (k >= N && !run) break; }
+    if (run && (!best || run.e - run.s > best.e - best.s)) best = run;
+    c.span = best ? { mid: (best.s + best.e) / 2 / N * 6.2832, len: Math.min(N, best.e - best.s + 1) / N * 6.2832 } : null; });
+  VZ.cells = cells; VZ.t0 = performance.now();
+}
+function vCtr(p) { let x = 0, y = 0; p.forEach(q => { x += q[0]; y += q[1]; }); return [x / p.length, y / p.length]; }
+function vInside(p, poly) { let ins = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) ins = !ins; } return ins; }
+function vPath(p) { ctx.beginPath(); p.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.closePath(); }
+function vMix(hex, t) { const n = parseInt(hex.slice(1), 16); let r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255; const k = t < 0 ? 0 : 255, f = Math.abs(t); r += (k - r) * f; g += (k - g) * f; b += (k - b) * f; return `rgb(${r | 0},${g | 0},${b | 0})`; }
+function vArcText(txt, ang, rad, size, col) {
+  ctx.font = `800 ${size}px Inter, sans-serif`; ctx.fillStyle = col; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const chars = [...txt], ws = chars.map(ch => ctx.measureText(ch).width + size * .12), tot = ws.reduce((s, w) => s + w, 0), bottom = Math.sin(ang) > .15;
+  let a = ang + (bottom ? 1 : -1) * tot / rad / 2;
+  chars.forEach((ch, i) => { const da = ws[i] / rad, m = a + (bottom ? -1 : 1) * da / 2;
+    ctx.save(); ctx.translate(VZ.cx + Math.cos(m) * rad, VZ.cy + Math.sin(m) * rad); ctx.rotate(m + (bottom ? -Math.PI / 2 : Math.PI / 2)); ctx.fillText(ch, 0, 0); ctx.restore(); a += (bottom ? -1 : 1) * da; });
+}
+function vFitText(txt, maxW, size) { ctx.font = `700 ${size}px Inter, sans-serif`; if (ctx.measureText(txt).width <= maxW) return txt; let t = txt; while (t.length > 3 && ctx.measureText(t + '…').width > maxW) t = t.slice(0, -1); return t.length > 3 ? t + '…' : ''; }
+function drawVoronoi(now) {
+  const g = ctx.createRadialGradient(W / 2, H * .55, 0, W / 2, H * .55, Math.max(W, H) * .75); g.addColorStop(0, '#2a0f1c'); g.addColorStop(1, '#0a0508'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  const key = W + 'x' + H + '|' + S.q + '|' + VIEW.c.join(',') + '|' + VIEW.texts.length;
+  if (key !== VZ.key) { VZ.key = key; vLayout(); }
+  const { cx, cy, R } = VZ, t = ease((now - VZ.t0) / 700);
+  // φωτοστέφανο & σκιά του κύκλου
+  const halo = ctx.createRadialGradient(cx, cy, R * .9, cx, cy, R * 1.35); halo.addColorStop(0, 'rgba(232,70,124,.22)'); halo.addColorStop(1, 'rgba(232,70,124,0)');
+  ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(cx, cy, R * 1.35, 0, 6.283); ctx.fill();
+  ctx.fillStyle = '#140a10'; ctx.beginPath(); ctx.arc(cx, cy, R + 3, 0, 6.283); ctx.fill();
+  if (!VZ.cells.length) { ctx.font = "800 30px Inter, sans-serif"; ctx.fillStyle = '#f1e9dd'; ctx.textAlign = 'center'; ctx.fillText('Ο χάρτης γεμίζει με τις πρώτες απαντήσεις…', cx, cy); return; }
+  const lastId = VIEW.texts.length - 1, lastBorn = S.born.get(S.q + lastId);
+  for (const c of VZ.cells) c.cur = c.to.map((p, i) => [c.from[i][0] + (p[0] - c.from[i][0]) * t, c.from[i][1] + (p[1] - c.from[i][1]) * t]);
+  // κελιά απαντήσεων
+  ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R, 0, 6.283); ctx.clip();
+  for (const c of VZ.cells) { if (c.cat) continue;
+    const ctr = vCtr(c.cur), r = Math.sqrt(Math.abs(VT.polygonArea(c.cur))) || 1;
+    const lg = ctx.createLinearGradient(ctr[0] - r, ctr[1] - r, ctr[0] + r, ctr[1] + r); lg.addColorStop(0, vMix(c.col, .18 - c.shade * .1)); lg.addColorStop(1, vMix(c.col, -.12 - c.shade * .18));
+    ctx.fillStyle = lg; vPath(c.cur); ctx.fill(); ctx.strokeStyle = 'rgba(20,8,14,.55)'; ctx.lineWidth = 1.2; ctx.stroke();
+    if (lastBorn != null && c.ids.includes(lastId)) { const a = (now - lastBorn) / 2200; if (a < 1) { ctx.fillStyle = `rgba(255,255,255,${.55 * (1 - a)})`; vPath(c.cur); ctx.fill(); } }
+  }
+  // όρια κατηγοριών
+  for (const c of VZ.cells) { if (!c.cat) continue; vPath(c.cur); ctx.strokeStyle = '#14080e'; ctx.lineWidth = 4; ctx.stroke(); ctx.strokeStyle = 'rgba(241,233,221,.28)'; ctx.lineWidth = 1; ctx.stroke(); }
+  // ετικέτες απαντήσεων
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (const c of VZ.cells) { if (c.cat) continue;
+    const ctr = vCtr(c.cur), s = Math.sqrt(Math.abs(VT.polygonArea(c.cur))); if (s < 48 || t < .6) continue;
+    const fs = Math.max(10, Math.min(19, s / 7.5)), txt = vFitText(c.text, s * .9, fs); if (!txt) continue;
+    ctx.globalAlpha = Math.min(1, (t - .6) * 2.5); ctx.fillStyle = '#fff6f0'; ctx.font = `700 ${fs}px Inter, sans-serif`; ctx.fillText(txt, ctr[0], ctr[1] - (c.n > 1 ? fs * .45 : 0));
+    if (c.n > 1) { ctx.font = `700 ${fs * .8}px ${MONO}`; ctx.fillStyle = 'rgba(255,246,240,.75)'; ctx.fillText('×' + c.n, ctr[0], ctr[1] + fs * .7); }
+    ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+  // περίγραμμα κύκλου
+  ctx.strokeStyle = '#f1e9dd'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 6.283); ctx.stroke();
+  // ονόματα κατηγοριών: στην περιφέρεια, πάνω στο κομμάτι που πιάνει η κάθε μία· όσες δεν φτάνουν ως εκεί, μέσα
+  if (t > .5) { ctx.globalAlpha = Math.min(1, (t - .5) * 3);
+    for (const c of VZ.cells) { if (!c.cat) continue;
+      const txt = `${c.label.toUpperCase()} · ${c.n}`, rad = R + 24;
+      if (c.span) { let fs = 19, w; for (; fs >= 11; fs--) { ctx.font = `800 ${fs}px Inter, sans-serif`; w = [...txt].reduce((a, ch) => a + ctx.measureText(ch).width + fs * .12, 0); if (w / rad <= c.span.len * .96) break; }
+        if (fs >= 11) { vArcText(txt, c.span.mid, rad, fs, vMix(c.col, .45)); continue; }
+        const short = `${c.n}`; vArcText(short, c.span.mid, rad, 14, vMix(c.col, .45)); }
+      const ctr = vCtr(c.cur); ctx.font = `800 15px Inter, sans-serif`; const w2 = ctx.measureText(txt).width + 18;
+      ctx.fillStyle = 'rgba(14,6,10,.82)'; ctx.beginPath(); ctx.roundRect(ctr[0] - w2 / 2, ctr[1] - 13, w2, 26, 13); ctx.fill(); ctx.strokeStyle = vMix(c.col, .3); ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, ctr[0], ctr[1] + 1);
+    }
+    ctx.globalAlpha = 1; }
+  const pend = VIEW.c.filter(c => c === VIEW.pending).length;
+  if (pend) { ctx.font = `700 14px ${MONO}`; ctx.fillStyle = '#e9e2d8aa'; ctx.textAlign = 'center'; ctx.fillText(`✦ το AI κατατάσσει ${pend} ${pend === 1 ? 'απάντηση' : 'απαντήσεις'}…`, cx, H - 22); }
 }
 
 /* ===== Οπτικοποιήσεις (από το εργαστήριο) ===== */

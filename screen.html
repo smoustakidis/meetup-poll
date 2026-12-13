@@ -78,7 +78,7 @@ body.admin .adm{display:flex!important}
 #start .in{position:relative;z-index:1}
 #bSim{display:none}
 #rbar{position:absolute;z-index:4;left:0;top:0;height:6px;width:0;background:linear-gradient(90deg,#f1e9dd,#ffd166);transition:width .3s}
-body[data-viz=reveal] .ticker{opacity:0}
+body[data-viz=map] .ticker,body[data-viz=map] .legend{display:none!important}
 </style>
 </head>
 <body>
@@ -87,7 +87,7 @@ body[data-viz=reveal] .ticker{opacity:0}
 <div class="top">
   <div class="logo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="56 26 308 162"><g fill="#f1e9dd" transform="translate(5,4)" opacity=".9"><polygon points="148,60 148,88 102,106 148,124 148,152 64,116 64,96"/><polygon points="214,32 266,32 210,180 158,180"/><polygon points="272,60 356,96 356,116 272,152 272,124 318,106 272,88"/></g><g fill="#a3294f"><polygon points="148,60 148,88 102,106 148,124 148,152 64,116 64,96"/><polygon points="214,32 266,32 210,180 158,180"/><polygon points="272,60 356,96 356,116 272,152 272,124 318,106 272,88"/></g></svg>
 </div><h1><span>larissa-devs</span><span id="title" hidden></span><small><b class="mp">MEETUPS · ΛΑΡΙΣΑ</b> <span id="sub"></span></small></h1>
-  <div class="grp"><button data-v="atlas" class="on" title="πλήκτρο 1">✦ Γαλαξίας</button><button data-v="tree" title="πλήκτρο 2">🎄 Δέντρο</button><button data-v="sphere" title="πλήκτρο 3">🔮 Χιονόμπαλα</button><button data-v="reveal" title="πλήκτρο 4">🎆 Αποκάλυψη</button></div>
+  <div class="grp"><button data-v="atlas" class="on" title="πλήκτρο 1">✦ Γαλαξίας</button><button data-v="tree" title="πλήκτρο 2">🎄 Δέντρο</button><button data-v="map" title="πλήκτρο 3">◉ Χάρτης</button></div>
   <div class="grp"><button id="bPrev" title="←">◀</button><span id="qBtns" style="display:flex"></span><button id="bNext" title="→">▶</button></div>
   <div class="grp"><button id="bReplay" title="R: ξαναπαίζει την εξέλιξη από την αρχή">▶ Replay</button></div>
   <div class="grp"><button id="bSnow" class="on" title="S">❄</button><button id="bFull" title="F">⛶</button><button id="bSim">▶ Προσομοίωση</button></div>
@@ -106,8 +106,8 @@ body[data-viz=reveal] .ticker{opacity:0}
 </div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="vt.min.js"></script>
 <script src="config.js"></script>
 <script src="app.js"></script>
 <script src="cluster.js"></script>
