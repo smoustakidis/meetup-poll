@@ -105,3 +105,19 @@ do $$ begin
   begin alter publication supabase_realtime add table public.poll_state; exception when duplicate_object then null; end;
   begin alter publication supabase_realtime add table public.poll_hidden; exception when duplicate_object then null; end;
 end $$;
+
+-- v2.1: η κατηγορία κάθε απάντησης (τη γράφει η οθόνη στο claude.ai, τη διαβάζουν όλοι)
+create table if not exists public.poll_labels (
+  session text not null,
+  answer_id uuid not null,
+  qid text not null,
+  category text not null check (char_length(category) between 1 and 60),
+  updated_at timestamptz not null default now(),
+  primary key (session, answer_id)
+);
+alter table public.poll_labels enable row level security;
+drop policy if exists "read" on public.poll_labels;
+create policy "read" on public.poll_labels for select to anon using (true);
+revoke all on public.poll_labels from anon, authenticated;
+grant select on public.poll_labels to anon;
+do $$ begin begin alter publication supabase_realtime add table public.poll_labels; exception when duplicate_object then null; end; end $$;

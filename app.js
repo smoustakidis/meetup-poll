@@ -10,7 +10,7 @@
     catch (e) { if (!window.__dev) window.__dev = uuid(); return window.__dev; }
   }
 
-  const state = { qid: null, answers: [], hidden: new Set() };
+  const state = { qid: null, answers: [], hidden: new Set(), labels: new Map() };
   const listeners = new Set();
   const emit = ev => { for (const f of listeners) { try { f(ev, state); } catch (e) { console.error(e); } } };
   function addAnswer(row, silent) {
@@ -20,17 +20,21 @@
   function setQ(qid, silent) { if (state.qid === qid) return; state.qid = qid; if (!silent) emit({ kind: 'question', qid }); }
   function hide(id, silent) { if (state.hidden.has(id)) return; state.hidden.add(id); if (!silent) emit({ kind: 'hidden', id }); }
 
+  function label(r, silent) { if (!r) return; state.labels.set(r.answer_id, r.category); if (!silent) emit({ kind: 'label', row: r }); }
   function supabaseBackend() {
     const sb = window.supabase.createClient(C.supabaseUrl, C.supabaseAnonKey, { auth: { persistSession: false } });
     const ok = r => { if (r.error) { const e = new Error(r.error.message); e.code = r.error.code; throw e; } return r.data; };
     return {
       mode: 'live',
       async init() {
-        const [a, s, h] = await Promise.all([
+        const wantLabels = !!window.POLL_SCREEN;
+        const [a, s, h, l] = await Promise.all([
           sb.from('poll_answers').select('*').eq('session', SESSION).order('created_at').limit(2000),
           sb.from('poll_state').select('*').eq('session', SESSION).maybeSingle(),
           sb.from('poll_hidden').select('*').eq('session', SESSION).limit(2000),
+          wantLabels ? sb.from('poll_labels').select('answer_id,category').eq('session', SESSION).limit(3000) : Promise.resolve({ data: [] }),
         ]);
+        (l.data || []).forEach(x => label(x, true));
         ok(a).forEach(x => addAnswer(x, true));
         const st = ok(s); if (st) setQ(st.qid, true);
         ok(h).forEach(x => hide(x.answer_id, true));
@@ -40,6 +44,7 @@
           .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'poll_answers', filter: f }, p => addAnswer(p.new))
           .on('postgres_changes', { event: '*', schema: 'public', table: 'poll_state', filter: f }, p => p.new && setQ(p.new.qid))
           .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'poll_hidden', filter: f }, p => hide(p.new.answer_id))
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'poll_labels', filter: f }, p => wantLabels && p.new && label(p.new))
           .subscribe(status => emit({ kind: 'status', status }));
       },
       async answer(row) { ok(await sb.from('poll_answers').insert(row)); addAnswer(row); },
