@@ -16,11 +16,25 @@ const ST = { qid: null, answers: [], ids: new Set(), hidden: new Set(), cats: ne
 const S = { xmas: true, viz: 'atlas', q: '', k: 0, born: new Map() };
 const Q = () => C.questions.find(q => q.id === ST.qid) || null;
 function names(qid) { const q = C.questions.find(x => x.id === qid); return q ? q.categories.map(c => c[0]).concat(ST.extra[qid] || []) : []; }
+let REPLAY = null;
+function stopReplay() { if (!REPLAY) return; clearTimeout(REPLAY.t); REPLAY = null; $('bReplay').classList.remove('on'); $('bReplay').textContent = '▶ Replay'; $('rbar').style.width = '0'; rebuildView(); }
+function startReplay() {
+  if (REPLAY) { stopReplay(); return; }
+  const all = ST.answers.filter(a => a.qid === ST.qid && !ST.hidden.has(a.id)); if (!all.length) return;
+  REPLAY = { k: 0, n: all.length }; S.born.clear(); AT.nodes.clear(); AT.hubs.clear(); AT.key = ''; TR.clear(); RV.key = '';
+  $('bReplay').classList.add('on'); $('bReplay').textContent = '⏹ Replay';
+  const gap = Math.max(220, Math.min(900, 24000 / all.length));
+  const step = () => { if (!REPLAY) return; REPLAY.k++; const a = all[REPLAY.k - 1]; S.born.set(ST.qid + (REPLAY.k - 1), performance.now()); rebuildView(); showCard(a.text); $('rbar').style.width = (REPLAY.k / REPLAY.n * 100) + '%';
+    if (REPLAY.k >= REPLAY.n) { REPLAY.t = setTimeout(stopReplay, 2500); } else REPLAY.t = setTimeout(step, gap); };
+  rebuildView(); REPLAY.t = setTimeout(step, 600);
+}
+function showCard(text) { document.querySelectorAll('.card').forEach(c => c.remove()); const c = document.createElement('div'); c.className = 'card'; c.textContent = '💬 ' + text; document.body.appendChild(c); setTimeout(() => c.remove(), 2800); }
 let VIEW = { texts: [], ids: [], c: [], clusters: [], xy: [], other: 0, pending: 1 };
 function hash2(s) { let h = 2166136261; for (const ch of s) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); const a = (h >>> 0) / 4294967296; h = Math.imul(h ^ 0x9e3779b9, 16777619); return [a, (h >>> 0) / 4294967296]; }
 function rebuildView() {
   const qid = ST.qid, nm = names(qid), other = nm.length, pending = nm.length + 1;
-  const vis = ST.answers.filter(a => a.qid === qid && !ST.hidden.has(a.id));
+  let vis = ST.answers.filter(a => a.qid === qid && !ST.hidden.has(a.id));
+  if (REPLAY) vis = vis.slice(0, REPLAY.k);
   VIEW = {
     texts: vis.map(a => a.text), ids: vis.map(a => a.id), other, pending,
     c: vis.map(a => { const r = ST.cats.get(a.id); if (!r) return pending; const k = nm.indexOf(r.name); return k >= 0 ? k : other; }),
@@ -49,12 +63,13 @@ function addAnswers(rows, live) {
   for (const r of rows) {
     if (!r || ST.ids.has(r.id)) continue;
     ST.ids.add(r.id); ST.answers.push({ id: r.id, qid: r.qid, text: String(r.text || '').slice(0, 200), created_at: r.created_at || new Date().toISOString() }); added++;
-    if (live && r.qid === ST.qid) { S.born.set(ST.qid + ST.answers.filter(a => a.qid === ST.qid && !ST.hidden.has(a.id)).length - 1, performance.now()); newAnswerFx(r.text); }
+    if (live && r.qid === ST.qid && !REPLAY) { S.born.set(ST.qid + ST.answers.filter(a => a.qid === ST.qid && !ST.hidden.has(a.id)).length - 1, performance.now()); newAnswerFx(r.text); }
   }
   if (added) { ST.answers.sort((a, b) => String(a.created_at).localeCompare(String(b.created_at))); rebuildView(); scheduleClassify(300); }
 }
 function setQuestion(qid) {
   if (qid === ST.qid) return;
+  if (REPLAY) { clearTimeout(REPLAY.t); REPLAY = null; $('bReplay').classList.remove('on'); $('bReplay').textContent = '▶ Replay'; $('rbar').style.width = '0'; }
   ST.qid = qid; S.born.clear(); RV.key = ''; AT.nodes.clear(); AT.hubs.clear(); AT.key = '';
   $('start').style.display = qid ? 'none' : 'grid';
   const q = Q(), st = window.POLL_STEP(qid);
@@ -238,12 +253,13 @@ function setViz(v) {
   if (gl) { initGL(); glDirty = true; } RV.key = '';
 }
 document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => setViz(b.dataset.v));
-$('bPrev').onclick = () => stepQ(-1); $('bNext').onclick = () => stepQ(1);
+$('bReplay').onclick = startReplay; $('bPrev').onclick = () => stepQ(-1); $('bNext').onclick = () => stepQ(1);
 $('bSnow').onclick = () => { S.xmas = !S.xmas; $('bSnow').classList.toggle('on', S.xmas); if (G.r) G.xmasBuilt = null; glDirty = true; };
 $('bFull').onclick = () => { try { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}); } catch (e) {} };
 addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT') return;
   if (e.key === '1') setViz('atlas'); if (e.key === '2') setViz('tree'); if (e.key === '3') setViz('sphere'); if (e.key === '4') setViz('reveal');
+  if (e.key === 'r' || e.key === 'R') startReplay();
   if (e.key === 's' || e.key === 'S') $('bSnow').click(); if (e.key === 'f' || e.key === 'F') $('bFull').click();
   if (!ST.admin) return; if (e.key === 'ArrowRight' || e.key === 'PageDown') stepQ(1); if (e.key === 'ArrowLeft' || e.key === 'PageUp') stepQ(-1);
 });
@@ -527,78 +543,113 @@ function drawSnow(now) {
 
 /* ---------- Χριστουγεννιάτικο δέντρο: κάθε απάντηση μια μπάλα ---------- */
 const STAR_GOAL = window.POLL_CONFIG.starGoal || 30;
-let treeSlots = null, treeKey = '';
+let treeKey = '';
+const TR = new Map();   // κατάσταση κάθε κλαδιού (για ομαλή κίνηση)
 function treeGeom() {
-  const a = AREA(), top = 150, base = H - 70, cx = a.x + a.w / 2, h = base - top, halfW = Math.min(a.w * .42, h * .48);
-  return { top, base, cx, h, halfW, edge: y => (y - top) / h * halfW };
+  const a = AREA(), top = 165, base = H - 70, cx = a.x + a.w / 2, h = base - top, halfW = Math.min(a.w * .44, h * .55);
+  return { top, base, cx, h, halfW };
 }
-function makeSlots(T) {
-  let sd = 11; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
-  const slots = [];
-  for (let gi = 0; gi < 6; gi++) {                       // γιρλάντες
-    const y0 = T.top + T.h * (.18 + gi * .135);
-    for (let k = 1; k < 6 + gi * 2; k++) { const f = k / (6 + gi * 2), y = y0 + Math.sin(f * Math.PI) * T.h * .045, w = T.edge(y) * .86; slots.push([T.cx - w + 2 * w * f, y + 6]); }
-  }
-  while (slots.length < 140) { const y = T.top + T.h * (.14 + rnd() * .82), w = T.edge(y) * .8, x = T.cx + (rnd() * 2 - 1) * w; if (slots.every(s => Math.hypot(s[0] - x, s[1] - y) > 20)) slots.push([x, y]); }
-  for (let k = slots.length - 1; k > 0; k--) { const j = Math.floor(rnd() * (k + 1)); [slots[k], slots[j]] = [slots[j], slots[k]]; }
-  return slots;
+function drawBall(x, y, R, col) {
+  ctx.strokeStyle = '#ffffff55'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, y - R - 5); ctx.lineTo(x, y - R); ctx.stroke();
+  const og = ctx.createRadialGradient(x - R * .35, y - R * .35, R * .1, x, y, R); og.addColorStop(0, '#ffffff'); og.addColorStop(.25, col); og.addColorStop(1, shade(col));
+  ctx.fillStyle = og; ctx.beginPath(); ctx.arc(x, y, R, 0, 6.283); ctx.fill();
+  ctx.fillStyle = '#c9a646'; ctx.fillRect(x - R * .28, y - R - 3, R * .56, 4);
 }
 function drawTree(now) {
-  const T = treeGeom(), key = W + 'x' + H; if (key !== treeKey) { treeSlots = makeSlots(T); treeKey = key; }
-  // νυχτερινός ουρανός
+  const T = treeGeom();
   const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0c090b'); g.addColorStop(.7, '#181114'); g.addColorStop(1, '#2a1c22'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   for (const d of dust) { ctx.globalAlpha = d.a * (.6 + .4 * Math.sin(now / 1300 + d.p)); ctx.fillStyle = '#e8f0f4'; ctx.beginPath(); ctx.arc(d.x * W, d.y * H * .7, d.r, 0, 6.283); ctx.fill(); } ctx.globalAlpha = 1;
   drawMountains(T.base, now);
-  // χιονισμένο έδαφος
   ctx.fillStyle = '#dfe9ef'; ctx.beginPath(); ctx.moveTo(0, H); ctx.lineTo(0, T.base + 18); ctx.quadraticCurveTo(W * .25, T.base - 4, W * .5, T.base + 8); ctx.quadraticCurveTo(W * .75, T.base + 20, W, T.base + 4); ctx.lineTo(W, H); ctx.fill();
-  // κορμός
-  ctx.fillStyle = '#4a2f22'; ctx.fillRect(T.cx - 16, T.base - 18, 32, 34);
-  // κλαδιά: στρώσεις με οδοντωτό κάτω άκρο
-  const tiers = 6;
-  for (let t = 0; t < tiers; t++) {
-    const yT = T.top + T.h * (t / tiers) * .86, yB = T.top + T.h * ((t + 1) / tiers) * .86 + T.h * .14, w = T.edge(yB) * 1.04;
-    const gr = ctx.createLinearGradient(T.cx - w, 0, T.cx + w, 0); gr.addColorStop(0, '#0b3326'); gr.addColorStop(.5, '#14513b'); gr.addColorStop(1, '#0b3326');
-    ctx.fillStyle = gr; ctx.beginPath(); ctx.moveTo(T.cx, yT);
-    ctx.lineTo(T.cx + w, yB); const teeth = 7 + t * 2;
-    for (let k = teeth; k >= 0; k--) { const x = T.cx - w + 2 * w * k / teeth; ctx.quadraticCurveTo(x + w / teeth, yB + 14, x, yB); }
-    ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#2a7a5a55'; ctx.lineWidth = 1.5; ctx.stroke();
-  }
-  // φωτάκια σε γιρλάντες
-  for (let gi = 0; gi < 6; gi++) {
-    const y0 = T.top + T.h * (.18 + gi * .135); ctx.strokeStyle = '#ffd16655'; ctx.lineWidth = 1.2; ctx.beginPath();
-    for (let k = 0; k <= 40; k++) { const f = k / 40, y = y0 + Math.sin(f * Math.PI) * T.h * .045, w = T.edge(y) * .9, x = T.cx - w + 2 * w * f; k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
-    ctx.stroke();
-    for (let k = 0; k <= 22; k++) { const f = k / 22, y = y0 + Math.sin(f * Math.PI) * T.h * .045, w = T.edge(y) * .9, x = T.cx - w + 2 * w * f, on = .5 + .5 * Math.sin(now / 300 + k * 1.7 + gi);
-      const lg = ctx.createRadialGradient(x, y, 0, x, y, 7); lg.addColorStop(0, `rgba(255,236,170,${.5 + on * .5})`); lg.addColorStop(1, 'rgba(255,209,102,0)'); ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(x, y, 7, 0, 6.283); ctx.fill(); }
-  }
-  // μπάλες = απαντήσεις
-  const m = M(), rv = revealed(), R = Math.max(9, Math.min(15, T.h / 46));
-  rv.forEach((i, k) => {
-    const sl = treeSlots[k % treeSlots.length], col = colOf(m.c[i]), b = S.born.get(S.q + i);
-    let y = sl[1], x = sl[0]; if (b != null) { const t = Math.min(1, (now - b) / 1100); const bounce = t < 1 ? (1 - Math.pow(1 - t, 3)) : 1; y = -40 + (sl[1] + 40) * bounce + (t > .8 && t < 1 ? Math.sin((t - .8) * 5 * Math.PI) * -6 : 0); }
-    const sway = Math.sin(now / 900 + k) * 1.2;
-    ctx.strokeStyle = '#ffffff55'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x + sway, y - R - 6); ctx.lineTo(x + sway, y - R); ctx.stroke();
-    const og = ctx.createRadialGradient(x + sway - R * .35, y - R * .35, R * .1, x + sway, y, R); og.addColorStop(0, '#ffffff'); og.addColorStop(.25, col); og.addColorStop(1, shade(col));
-    ctx.fillStyle = og; ctx.beginPath(); ctx.arc(x + sway, y, R, 0, 6.283); ctx.fill();
-    ctx.fillStyle = '#c9a646'; ctx.fillRect(x + sway - R * .28, y - R - 3, R * .56, 4);
-    const age = b == null ? 9 : (now - b - 1100) / 800; if (age > 0 && age < 1) { ctx.strokeStyle = col; ctx.globalAlpha = 1 - age; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, R + age * 26, 0, 6.283); ctx.stroke(); ctx.globalAlpha = 1; }
+  ctx.fillStyle = '#4a2f22'; ctx.fillRect(T.cx - 18, T.base - 30, 36, 46);
+
+  // κλαδιά = κατηγορίες (χωρίς το «Άλλο»), μικρότερο πάνω, μεγαλύτερο κάτω
+  const all = groups(), other = all.find(x => x.c === VIEW.other), gs = all.filter(x => x.c !== VIEW.other).slice(0, 9).reverse();
+  const n = Math.max(gs.length, 3), step = (T.h - 20) / n, th = step * 1.45, maxC = Math.max(1, ...gs.map(x => x.ids.length));
+  const want = new Map(); let prevHW = 0;
+  gs.forEach((x, k) => {
+    const i = n - gs.length + k, yTop = T.top + i * step;
+    let hw = T.halfW * (.28 + .72 * Math.sqrt(x.ids.length / maxC)) * (.55 + .45 * (i + 1) / n);
+    hw = Math.max(hw, prevHW * 1.07 + 6); hw = Math.min(hw, T.halfW); prevHW = hw;
+    want.set(x.c, { y: yTop, hw, th, g: x });
   });
-  // αστέρι στην κορυφή
-  const lit = S.k >= STAR_GOAL, sx = T.cx, sy = T.top - 6, sr = 30;
+  for (const [c, w] of want) { const t = TR.get(c); if (!t) TR.set(c, { y: T.top - 40, hw: 8, th: w.th, born: now }); }
+  for (const c of [...TR.keys()]) if (!want.has(c)) TR.delete(c);
+  // ομαλή κίνηση & σχεδίαση από πάνω προς τα κάτω (τα κάτω κλαδιά σκεπάζουν λίγο τα πάνω)
+  const order = [...want.entries()].sort((p, q) => p[1].y - q[1].y);
+  const bigCount = Math.max(1, ...gs.map(x => x.ids.length)), R = Math.max(6.5, Math.min(13, step / 5.2, 120 / Math.sqrt(bigCount + 4)));
+  if (!order.length) {   // άδειο δέντρο: απλό έλατο
+    for (let k = 0; k < 3; k++) { const y = T.top + k * T.h / 3, hw = T.halfW * (.45 + k * .27); drawTier(T.cx, y, hw, T.h / 3 * 1.45, '#14513b', now, k); }
+  }
+  const labels = [];
+  order.forEach(([c, w], k) => { const t = TR.get(c); t.y += (w.y - t.y) * .06; t.hw += (w.hw - t.hw) * .06; t.th += (w.th - t.th) * .06; drawTier(T.cx, t.y, t.hw, t.th, null, now, k); });
+  order.forEach(([c, w], k) => {
+    const t = TR.get(c); drawGarland(T.cx, t.y, t.hw, t.th, now, k, colOf(c));
+    // μπάλες στο κλαδί
+    const ids = w.g.ids, yB = t.y + t.th - 16;
+    let row = 0, placed = 0;
+    while (placed < ids.length && row < 12) {
+      const y = yB - row * R * 2.3, frac = (y - t.y) / t.th; if (frac < .22) break;
+      const half = t.hw * frac * .86, cap = Math.max(1, Math.floor(2 * half / (R * 2.35))), m = Math.min(cap, ids.length - placed), sp = Math.min(R * 2.5, (2 * half - 2 * R) / Math.max(1, m - 1));
+      for (let s = 0; s < m; s++, placed++) {
+        const i = ids[placed], x0 = T.cx + (s - (m - 1) / 2) * sp;
+        const b = S.born.get(S.q + i); let y0 = y;
+        if (b != null) { const q = Math.min(1, (now - b) / 1100); y0 = -40 + (y + 40) * ease(q); if (q < 1 && q > .8) y0 -= Math.sin((q - .8) * 5 * Math.PI) * 6; }
+        const sway = Math.sin(now / 900 + i) * 1.1;
+        drawBall(x0 + sway, y0, R, colOf(c));
+        const age = b == null ? 9 : (now - b - 1100) / 800; if (age > 0 && age < 1) { ctx.strokeStyle = colOf(c); ctx.globalAlpha = 1 - age; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x0, y0, R + age * 26, 0, 6.283); ctx.stroke(); ctx.globalAlpha = 1; }
+      }
+      row++;
+    }
+    labels.push({ c, x: T.cx + t.hw * .98 + 14, y: t.y + t.th * .72, label: w.g.label, n: ids.length });
+  });
+  // ταμπελάκια κλαδιών
+  ctx.textBaseline = 'middle';
+  for (const L of labels) {
+    const fs = 17; ctx.font = `800 ${fs}px Inter, sans-serif`; const w1 = ctx.measureText(L.label).width; ctx.font = `700 15px ${MONO}`; const w2 = ctx.measureText(String(L.n)).width;
+    const bw = w1 + w2 + 34, x = Math.min(L.x, W - 330 - bw);
+    ctx.strokeStyle = '#c9a64699'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(L.x - 14, L.y); ctx.lineTo(x, L.y); ctx.stroke();
+    ctx.fillStyle = '#0c090be6'; ctx.beginPath(); ctx.roundRect(x, L.y - 15, bw, 30, 4); ctx.fill();
+    ctx.fillStyle = colOf(L.c); ctx.fillRect(x, L.y - 15, 5, 30);
+    ctx.fillStyle = '#fff'; ctx.font = `800 ${fs}px Inter, sans-serif`; ctx.textAlign = 'left'; ctx.fillText(L.label, x + 14, L.y + 1);
+    ctx.fillStyle = colOf(L.c); ctx.font = `700 15px ${MONO}`; ctx.fillText(String(L.n), x + 22 + w1, L.y + 1);
+  }
+  // «Άλλο» = δώρα κάτω από το δέντρο
+  if (other) {
+    const k = Math.min(9, other.ids.length), cols = ['#7a1d3c', '#f1e9dd', '#c9a646', '#a3294f', '#6fd3b5'];
+    for (let j = 0; j < k; j++) { const side = j % 2 ? 1 : -1, off = 50 + Math.floor(j / 2) * 46, s = 26 + (j * 7) % 14, x = T.cx + side * off - s / 2, y = T.base + 14 - s;
+      ctx.fillStyle = cols[j % cols.length]; ctx.fillRect(x, y, s, s); ctx.fillStyle = j % 5 === 1 ? '#7a1d3c' : '#f1e9dd'; ctx.fillRect(x + s / 2 - 2.5, y, 5, s); ctx.fillRect(x, y + s / 2 - 2.5, s, 5); }
+    ctx.font = `700 14px ${MONO}`; ctx.textAlign = 'center'; ctx.fillStyle = '#1d1a1b'; ctx.fillText(`🎁 Άλλο · ${other.ids.length}`, T.cx, T.base + 30);
+  }
+  // απαντήσεις που κατατάσσονται: νιφάδες γύρω από την κορυφή
+  const pend = VIEW.c.map((c, i) => c === VIEW.pending ? i : -1).filter(i => i >= 0);
+  pend.forEach((i, j) => { const a = now / 1600 + j * 2.1, x = T.cx + Math.cos(a) * (60 + j * 9), y = T.top - 10 + Math.sin(a * 1.3) * 22 + j * 3;
+    ctx.globalAlpha = .85; drawBall(x, y, 6, '#8a8187'); ctx.globalAlpha = 1; });
+  // αστέρι
+  const lit = S.k >= STAR_GOAL, sx = T.cx, sy = T.top - 8, sr = 30;
   if (lit) { const rg = ctx.createRadialGradient(sx, sy, 0, sx, sy, 140); rg.addColorStop(0, 'rgba(255,214,102,.55)'); rg.addColorStop(1, 'rgba(255,214,102,0)'); ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(sx, sy, 140, 0, 6.283); ctx.fill();
     ctx.save(); ctx.translate(sx, sy); ctx.rotate(now / 4000); ctx.strokeStyle = 'rgba(255,224,140,.35)'; ctx.lineWidth = 2; for (let k = 0; k < 12; k++) { ctx.rotate(Math.PI / 6); ctx.beginPath(); ctx.moveTo(sr + 8, 0); ctx.lineTo(sr + 60 + 20 * Math.sin(now / 500 + k), 0); ctx.stroke(); } ctx.restore(); }
   ctx.beginPath(); for (let k = 0; k < 10; k++) { const r = k % 2 ? sr * .45 : sr, a = -Math.PI / 2 + k * Math.PI / 5; ctx.lineTo(sx + Math.cos(a) * r, sy + Math.sin(a) * r); } ctx.closePath();
   ctx.fillStyle = lit ? '#ffd166' : '#5b5136'; ctx.fill(); ctx.strokeStyle = lit ? '#fff3c4' : '#8a7a4a'; ctx.lineWidth = 2; ctx.stroke();
-  // στόχος
   ctx.font = "800 18px Inter, sans-serif"; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   const msg = lit ? '⭐ Το αστέρι άναψε! Ευχαριστούμε!' : `⭐ Ακόμα ${STAR_GOAL - S.k} απαντήσεις για να ανάψει το αστέρι`;
-  const mw = ctx.measureText(msg).width + 24; ctx.fillStyle = lit ? '#ffd166' : '#0b1620e6'; ctx.beginPath(); ctx.roundRect(sx - mw / 2, T.base + 30, mw, 30, 3); ctx.fill();
-  ctx.fillStyle = lit ? '#16232c' : '#fff'; ctx.fillText(msg, sx, T.base + 46);
-  // νεότερη απάντηση
-  const last = rv[rv.length - 1], bl = last != null ? S.born.get(S.q + last) : null;
-  if (bl != null) { const t = (now - bl) / 1000, sl = treeSlots[(rv.length - 1) % treeSlots.length];
-    if (t > 1.2 && t < 4.4) { ctx.globalAlpha = Math.min(1, (t - 1.2) * 3, (4.4 - t) * 2); ctx.font = "600 15px 'Fira Sans', sans-serif"; const tx = D().texts[last], w = ctx.measureText(tx).width + 16, x = Math.min(W - w - 10, sl[0] + R + 8);
-      ctx.fillStyle = '#ffffffee'; ctx.beginPath(); ctx.roundRect(x, sl[1] - 13, w, 26, 3); ctx.fill(); ctx.fillStyle = '#16232c'; ctx.textAlign = 'left'; ctx.fillText(tx, x + 8, sl[1] + 1); ctx.globalAlpha = 1; } }
+  const mw = ctx.measureText(msg).width + 24; ctx.fillStyle = lit ? '#ffd166' : '#0b1620e6'; ctx.beginPath(); ctx.roundRect(sx - mw / 2, H - 34, mw, 28, 3); ctx.fill();
+  ctx.fillStyle = lit ? '#16232c' : '#fff'; ctx.fillText(msg, sx, H - 19);
+}
+function drawTier(cx, y, hw, th, fill, now, k, accent) {
+  const yB = y + th, gr = ctx.createLinearGradient(cx - hw, 0, cx + hw, 0); gr.addColorStop(0, '#0b3326'); gr.addColorStop(.5, '#14513b'); gr.addColorStop(1, '#0b3326');
+  ctx.fillStyle = gr; ctx.beginPath(); ctx.moveTo(cx, y); ctx.lineTo(cx + hw, yB); const teeth = Math.max(5, Math.round(hw / 26));
+  for (let t = teeth; t >= 0; t--) { const x = cx - hw + 2 * hw * t / teeth; ctx.quadraticCurveTo(x + hw / teeth, yB + 13, x, yB); }
+  ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#2a7a5a55'; ctx.lineWidth = 1.5; ctx.stroke();
+  if (fill) drawGarland(cx, y, hw, th, now, k, null);
+}
+function drawGarland(cx, y, hw, th, now, k, accent) {
+  // γιρλάντα με λαμπάκια στο χρώμα της κατηγορίας
+  const gy = y + th * .42, gw = hw * .42 * .95, c = accent || '#ffd166';
+  ctx.strokeStyle = c + '66'; ctx.lineWidth = 1.2; ctx.beginPath();
+  for (let s = 0; s <= 30; s++) { const f = s / 30, xx = cx - gw + 2 * gw * f, yy = gy + Math.sin(f * Math.PI) * th * .12; s ? ctx.lineTo(xx, yy) : ctx.moveTo(xx, yy); } ctx.stroke();
+  for (let s = 0; s <= 14; s++) { const f = s / 14, xx = cx - gw + 2 * gw * f, yy = gy + Math.sin(f * Math.PI) * th * .12, on = .5 + .5 * Math.sin(now / 300 + s * 1.7 + k);
+    ctx.globalAlpha = .45 + on * .55; ctx.fillStyle = c; ctx.beginPath(); ctx.arc(xx, yy, 2.6, 0, 6.283); ctx.fill(); } ctx.globalAlpha = 1;
 }
 function shade(hex) { const n = parseInt(hex.slice(1), 16), f = .45; return `rgb(${(n >> 16 & 255) * f | 0},${(n >> 8 & 255) * f | 0},${(n & 255) * f | 0})`; }
 
