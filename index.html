@@ -59,14 +59,31 @@ textarea{min-height:84px;resize:none}
 .rprog{display:flex;gap:5px;margin:6px 0 10px}.rprog i{flex:1;height:6px;border-radius:3px;background:#ffffff1f}.rprog i.d{background:var(--hi)}.rprog i.c{background:var(--cr)}
 .verdict.big{font-size:40px;text-align:center;margin:60px 0}
 .bigrank{font-weight:900;font-size:56px;margin:10px 0;color:var(--cr)}
+#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.wrap{position:relative;z-index:1}
+.garland{height:16px;margin:-8px 0 14px;background:radial-gradient(circle at 8px 10px,#c2365f 0 4px,transparent 5px) 0 0/64px 16px,radial-gradient(circle at 24px 10px,#d9a441 0 4px,transparent 5px) 0 0/64px 16px,radial-gradient(circle at 40px 10px,#2f9e8f 0 4px,transparent 5px) 0 0/64px 16px,radial-gradient(circle at 56px 10px,#f1e9dd 0 4px,transparent 5px) 0 0/64px 16px;position:relative;animation:blink 1.6s steps(2) infinite}
+.garland:before{content:'';position:absolute;left:0;right:0;top:2px;height:8px;border-bottom:1.5px solid #3a5a44;border-radius:0 0 50% 50%/0 0 100% 100%}
+@keyframes blink{50%{filter:brightness(.55) saturate(.7)}}
+.xtree{width:120px;height:150px;display:block;margin:0 auto}
+.xstar{fill:#d9a441;filter:drop-shadow(0 0 6px #d9a441);animation:tw 1.4s ease-in-out infinite alternate;transform-origin:60px 20px}
+.xb circle{animation:tw 1.2s ease-in-out infinite alternate}.xb circle:nth-child(2n){animation-delay:.6s}.xb circle:nth-child(3n){animation-delay:.3s}
+@keyframes tw{to{opacity:.45}}
+.xmas-foot{text-align:center;color:#cfc4c8;font-size:13px;margin-top:34px;opacity:.8}
+.sparkle{position:fixed;left:50%;top:42%;z-index:30;pointer-events:none}
+.sparkle i{position:absolute;font-style:normal;font-size:20px;animation:burst 1.2s cubic-bezier(.2,.8,.2,1) forwards}
+@keyframes burst{0%{transform:translate(0,0) scale(.4);opacity:1}100%{transform:translate(var(--x),var(--y)) scale(1.1) rotate(160deg);opacity:0}}
+@media (prefers-reduced-motion: reduce){.garland,.xstar,.xb circle{animation:none}}
 .wait{text-align:center;padding:60px 10px}
 .wait .big{font-size:56px;margin-bottom:12px}
 </style>
 </head>
 <body>
+<canvas id="snow" aria-hidden="true"></canvas>
 <div class="wrap">
   <div class="top"><b><svg viewBox="56 26 308 162"><g fill="#f1e9dd" transform="translate(5,4)" opacity=".9"><polygon points="148,60 148,88 102,106 148,124 148,152 64,116 64,96"/><polygon points="214,32 266,32 210,180 158,180"/><polygon points="272,60 356,96 356,116 272,152 272,124 318,106 272,88"/></g><g fill="#a3294f"><polygon points="148,60 148,88 102,106 148,124 148,152 64,116 64,96"/><polygon points="214,32 266,32 210,180 158,180"/><polygon points="272,60 356,96 356,116 272,152 272,124 318,106 272,88"/></g></svg><span>larissa-devs</span><span id="title" hidden></span></b><span class="live"><i></i><span id="liveTxt">ζωντανά</span></span></div>
+  <div class="garland" aria-hidden="true"></div>
   <div id="view"></div>
+  <p class="xmas-foot">🎄 Καλά Χριστούγεννα από τα larissa-devs</p>
 </div>
 <div class="toast" id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
@@ -76,6 +93,14 @@ textarea{min-height:84px;resize:none}
 const P = window.Poll, C = P.C, DEV = P.deviceId();
 const $ = id => document.getElementById(id);
 $('title').textContent = C.title;
+function sparkle() {   // αστεράκια όταν η απάντηση είναι σωστή
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const box = document.createElement('div'); box.className = 'sparkle'; document.body.appendChild(box);
+  const c = ['#d9a441', '#f1e9dd', '#c2365f', '#2f9e8f'];
+  for (let i = 0; i < 26; i++) { const e = document.createElement('i'); const a = Math.random() * Math.PI * 2, d = 60 + Math.random() * 110;
+    e.textContent = i % 3 ? '✦' : '❄'; e.style.color = c[i % 4]; e.style.setProperty('--x', Math.cos(a) * d + 'px'); e.style.setProperty('--y', Math.sin(a) * d + 'px'); e.style.animationDelay = Math.random() * .12 + 's'; box.appendChild(e); }
+  setTimeout(() => box.remove(), 1400);
+}
 function toast(t) { $('toast').textContent = t; $('toast').classList.add('show'); setTimeout(() => $('toast').classList.remove('show'), 2000); }
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
@@ -89,7 +114,7 @@ function render(force) {
   shownQ = key;
   const v = $('view'); v.textContent = '';
   if (!q) {
-    const w = el('div', 'wait'); w.append(el('div', 'big', '⏳'), el('h1', null, 'Περιμένουμε την πρώτη ερώτηση'), el('p', 'sub', 'Μείνε σε αυτή τη σελίδα. Η ερώτηση θα εμφανιστεί μόνη της.'));
+    const w = el('div', 'wait'); const tr = el('div', 'big'); tr.innerHTML = '<svg viewBox="0 0 120 150" class="xtree"><polygon points="60,6 64,16 75,16 66,22 69,33 60,26 51,33 54,22 45,16 56,16" class="xstar"/><path d="M60 30 L88 66 H74 L98 98 H80 L106 132 H14 L40 98 H22 L46 66 H32 Z" fill="#1e5b44"/><path d="M60 30 L88 66 H74 L98 98 H80 L106 132 H60 Z" fill="#174a37"/><rect x="52" y="132" width="16" height="14" rx="2" fill="#6b4630"/><g class="xb"><circle cx="50" cy="60" r="4" fill="#c2365f"/><circle cx="72" cy="78" r="4" fill="#d9a441"/><circle cx="44" cy="90" r="4" fill="#f1e9dd"/><circle cx="66" cy="104" r="4" fill="#c2365f"/><circle cx="84" cy="118" r="4" fill="#2f9e8f"/><circle cx="36" cy="120" r="4" fill="#d9a441"/><circle cx="58" cy="122" r="4" fill="#f1e9dd"/><circle cx="76" cy="94" r="3.5" fill="#2f9e8f"/></g></svg>'; w.append(tr, el('h1', null, 'Περιμένουμε την πρώτη ερώτηση 🎄'), el('p', 'sub', 'Μείνε σε αυτή τη σελίδα. Η ερώτηση θα εμφανιστεί μόνη της.'));
     v.appendChild(w); return;
   }
   const card = el('section', 'qcard');
@@ -140,7 +165,7 @@ async function send() {
     try { await P.backend.answer({ id: P.uuid(), session: P.SESSION, qid, device: DEV, text: t }); inp.value = ''; ok++; }
     catch (e) { $('err').textContent = /max answers/.test(e.message) ? 'Έφτασες το όριο απαντήσεων.' : 'Κάτι δεν στάλθηκε. Έλεγξε τη σύνδεση και ξαναδοκίμασε.'; console.error(e); }
   }
-  if (ok) toast('Στάλθηκε! Δες την οθόνη 👀');
+  if (ok) toast('Στάλθηκε! 🎄 Δες την οθόνη 👀');
   sending = false; renderMine();
 }
 
@@ -206,7 +231,7 @@ function renderQuiz(force) {
     j.onclick = () => { jokerOn = !jokerOn; renderQuiz(true); }; card.append(j);
   }
   if (mineA && ph === 'open') card.append(el('div', 'locked', '🔒 Κλειδώσατε: ' + LET[pick] + (String(mineA.text).includes('!') ? ' · 🃏 joker' : '')));
-  if (ph === 'reveal') { const ok = pick === info.q.correct; card.append(el('div', 'verdict ' + (ok ? 'yes' : 'no'), mineA ? (ok ? '🎉 Σωστό!' : '❌ Λάθος') : '⏱ Δεν προλάβατε'), el('p', 'sub', info.q.note)); }
+  if (ph === 'reveal') { const ok = pick === info.q.correct; if (ok && mineA && window.__sp !== qid) { window.__sp = qid; sparkle(); } card.append(el('div', 'verdict ' + (ok ? 'yes' : 'no'), mineA ? (ok ? '🎉 Σωστό!' : '❌ Λάθος') : '⏱ Δεν προλάβατε'), el('p', 'sub', info.q.note)); }
   if (ph === 'open') { const t0 = Date.parse((P.state.opened || {})[qid] || '') || Date.now(), dur = info.time * 1000;
     const tick = () => { const left = Math.max(0, Math.ceil((t0 + dur - Date.now()) / 1000)); timer.textContent = left ? '⏱ ' + left + '″' : '⏱ Τέλος χρόνου';
       timer.classList.toggle('low', left <= 5); if (!left) { clearInterval(qTimer); opts.querySelectorAll('button').forEach(b => b.disabled = true); } };
@@ -241,7 +266,7 @@ async function raceAnswer(q, j) {
   if (raceBusy || myQuiz(q.id)) return; raceBusy = true; clearInterval(qTimer);
   document.querySelectorAll('.opt,.joker').forEach(b => b.disabled = true);
   const txt = j < 0 ? '-' : LET[j] + (jokerOn ? '!' : '');
-  try { await P.backend.answer({ id: P.uuid(), session: P.SESSION, qid: q.id, device: DEV, text: txt }); raceFb = { t: Date.now(), ok: j === q.correct, skip: j < 0 }; if (j >= 0) jokerOn = false; }
+  try { await P.backend.answer({ id: P.uuid(), session: P.SESSION, qid: q.id, device: DEV, text: txt }); raceFb = { t: Date.now(), ok: j === q.correct, skip: j < 0 }; if (j === q.correct) sparkle(); if (j >= 0) jokerOn = false; }
   catch (e) { toast(/closed/.test(e.message) ? 'Ο γύρος έκλεισε' : /max answers/.test(e.message) ? 'Έχετε ήδη απαντήσει' : 'Δεν στάλθηκε, ξαναδοκιμάστε'); }
   raceBusy = false; renderQuiz(true);
 }
@@ -251,6 +276,16 @@ async function answerQuiz(qid, k, btn) {
   catch (e) { toast(/closed/.test(e.message) ? 'Έκλεισε η ερώτηση' : /max answers/.test(e.message) ? 'Έχετε ήδη απαντήσει' : 'Δεν στάλθηκε, ξαναδοκιμάστε'); renderQuiz(true); }
 }
 
+(function snow() {
+  const cv = $('snow'), g = cv.getContext('2d'); if (matchMedia('(prefers-reduced-motion: reduce)').matches) { cv.remove(); return; }
+  let W = 0, H = 0; const fl = Array.from({ length: 42 }, () => ({ x: Math.random(), y: Math.random(), r: .8 + Math.random() * 2.2, s: .15 + Math.random() * .45, w: Math.random() * 6.28 }));
+  const size = () => { const d = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); };
+  size(); addEventListener('resize', size);
+  const loop = () => { if (document.visibilityState === 'visible') { g.clearRect(0, 0, W, H); g.fillStyle = 'rgba(241,233,221,.55)';
+      for (const f of fl) { f.y += f.s / H * 2.2; f.w += .012; if (f.y > 1.02) { f.y = -.02; f.x = Math.random(); } const x = f.x * W + Math.sin(f.w) * 12; g.beginPath(); g.arc(x, f.y * H, f.r, 0, 6.283); g.fill(); } }
+    requestAnimationFrame(loop); };
+  requestAnimationFrame(loop);
+})();
 P.on(ev => {
   if (ev.kind === 'status') $('liveTxt').textContent = ev.status === 'DEMO' ? 'δοκιμαστική λειτουργία' : ev.status === 'SUBSCRIBED' ? 'ζωντανά' : 'σύνδεση…';
   if (ev.kind === 'reset') { location.reload(); return; }
