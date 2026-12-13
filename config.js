@@ -17,17 +17,38 @@ window.POLL_CONFIG = {
 
   // Ερωτήσεις: ελεύθερο κείμενο. Το AI της οθόνης βάζει κάθε απάντηση στην πιο κοντινή κατηγορία.
   // Κάθε κατηγορία: [όνομα, [παραδείγματα που τη βοηθούν να «καταλάβει»]]. Ό,τι δεν ταιριάζει πάει στο «Άλλο».
+  // Βήματα: οι ερωτήσεις με το ίδιο group μετράνε ως ένα βήμα.
   questions: [
-    { id: 'q1', text: 'Με τι ασχολείσαι;', hint: 'π.χ. backend σε Java, φοιτητής πληροφορικής, data analyst…', maxAnswers: 1, categories: [
-      ['Backend', ['backend developer', 'server-side προγραμματισμός', 'APIs και βάσεις δεδομένων', 'Python Django backend', 'C# ASP.NET', 'Java Spring', 'microservices']],
-      ['Frontend & Web', ['frontend developer', 'κατασκευή ιστοσελίδων', 'JavaScript και CSS', 'React ή Vue', 'web development', 'full stack web', 'WordPress sites']],
-      ['Mobile', ['mobile developer', 'εφαρμογές για κινητά', 'Flutter', 'Android apps', 'iOS εφαρμογές Swift']],
-      ['Data & Machine Learning', ['data science', 'ανάλυση δεδομένων', 'μηχανική μάθηση', 'τεχνητή νοημοσύνη και LLMs', 'deep learning', 'data engineering pipelines', 'BI και dashboards']],
-      ['DevOps, Cloud & Security', ['DevOps', 'cloud υποδομές AWS Azure', 'δίκτυα και servers', 'κυβερνοασφάλεια', 'Linux sysadmin', 'Kubernetes και Docker', 'SRE']],
-      ['Embedded, IoT & Ρομποτική', ['embedded systems', 'Arduino και αισθητήρες', 'firmware σε C', 'ρομποτική', 'IoT συσκευές', 'μικροελεγκτές']],
-      ['QA & Testing', ['software tester', 'ποιοτικός έλεγχος λογισμικού', 'αυτοματοποιημένα tests', 'QA engineer', 'Selenium Playwright Cypress']],
-      ['Φοιτητές & έρευνα', ['φοιτητής', 'σπουδάζω πληροφορική', 'μεταπτυχιακός φοιτητής', 'ερευνητής στο πανεπιστήμιο', 'υποψήφιος διδάκτορας', 'καθηγητής πληροφορικής']],
-      ['Μη τεχνικός ρόλος', ['product manager', 'UI UX designer', 'project manager', 'διοίκηση εταιρείας', 'marketing', 'recruiter', 'επιχειρηματίας']],
+    // Γνωριμία: 3 μικρές ερωτήσεις που το κινητό δείχνει μαζί (ίδιο group). Η οθόνη τις δείχνει μία-μία.
+    { id: 'q1a', group: 'intro', short: 'Σπουδές', text: 'Τι σπούδασες;', hint: 'π.χ. Πληροφορική ΠΘ, ΗΜΜΥ, αυτοδίδακτος…', maxAnswers: 1, categories: [
+      ['Πληροφορική', ['πληροφορική', 'computer science', 'τμήμα πληροφορικής', 'μηχανικός λογισμικού', 'ΤΕΙ πληροφορικής', 'πληροφορική και τηλεπικοινωνίες']],
+      ['ΗΜΜΥ / Ηλεκτρολόγοι', ['ΗΜΜΥ', 'ηλεκτρολόγος μηχανικός', 'ηλεκτρονικός μηχανικός', 'ECE', 'ηλεκτρολόγων μηχανικών και μηχανικών υπολογιστών']],
+      ['Άλλη θετική / μηχανική', ['μαθηματικά', 'φυσική', 'μηχανολόγος', 'πολιτικός μηχανικός', 'χημικός μηχανικός', 'στατιστική', 'βιολογία']],
+      ['Οικονομικά / διοίκηση', ['οικονομικά', 'διοίκηση επιχειρήσεων', 'MBA', 'λογιστική', 'marketing', 'business']],
+      ['Άλλο πεδίο', ['φιλολογία', 'νομική', 'ιατρική', 'ψυχολογία', 'γραφιστική', 'μουσική', 'παιδαγωγικά']],
+      ['Αυτοδίδακτος / bootcamp', ['αυτοδίδακτος', 'bootcamp', 'online μαθήματα', 'Udemy και YouTube', 'δεν σπούδασα', 'έμαθα μόνος μου']],
+      ['Ακόμα σπουδάζω', ['ακόμα φοιτητής', 'σπουδάζω τώρα', 'στο 3ο έτος', 'κάνω μεταπτυχιακό', 'υποψήφιος διδάκτορας', 'μαθητής λυκείου']],
+    ]},
+    { id: 'q1b', group: 'intro', short: 'Χώρος', text: 'Σε τι χώρο δουλεύεις;', hint: 'π.χ. startup, remote, δημόσιο… (όχι όνομα)', maxAnswers: 1, categories: [
+      ['Startup', ['startup', 'νεοφυής εταιρεία', 'μικρή ομάδα που μεγαλώνει', 'scale-up']],
+      ['Μικρή / μεσαία εταιρεία', ['μικρή εταιρεία', 'μεσαία επιχείρηση', 'software house', 'τοπική εταιρεία πληροφορικής', 'εταιρεία στη Λάρισα']],
+      ['Μεγάλη εταιρεία / πολυεθνική', ['πολυεθνική', 'μεγάλη εταιρεία', 'τράπεζα', 'telecom', 'corporate', 'big tech']],
+      ['Remote για εξωτερικό', ['remote', 'δουλεύω από το σπίτι για εταιρεία του εξωτερικού', 'remote στη Γερμανία', 'remote για αμερικάνικη εταιρεία']],
+      ['Freelance', ['freelancer', 'ελεύθερος επαγγελματίας', 'contractor', 'Upwork', 'έργα για πελάτες']],
+      ['Δημόσιο / πανεπιστήμιο / έρευνα', ['δημόσιο', 'πανεπιστήμιο', 'ερευνητικό κέντρο', 'σχολείο', 'νοσοκομείο', 'δήμος']],
+      ['Δικό μου business', ['δική μου εταιρεία', 'ιδιοκτήτης', 'founder', 'ατομική επιχείρηση', 'συνιδρυτής']],
+      ['Δεν δουλεύω ακόμα', ['ψάχνω δουλειά', 'άνεργος', 'φοιτητής χωρίς δουλειά', 'σε αναζήτηση', 'μεταξύ δουλειών']],
+    ]},
+    { id: 'q1c', group: 'intro', short: 'Ρόλος', text: 'Τι ρόλο έχεις;', hint: 'π.χ. backend developer, tech lead, PM, φοιτητής…', maxAnswers: 1, categories: [
+      ['Developer', ['developer', 'προγραμματιστής', 'software engineer', 'backend', 'frontend', 'full stack', 'mobile developer', 'junior dev']],
+      ['Senior / Tech lead', ['senior developer', 'tech lead', 'αρχιτέκτονας λογισμικού', 'principal engineer', 'team lead', 'CTO']],
+      ['Manager / PM', ['project manager', 'product manager', 'engineering manager', 'scrum master', 'διευθυντής']],
+      ['Data / AI', ['data scientist', 'data engineer', 'ML engineer', 'AI engineer', 'data analyst', 'ερευνητής AI']],
+      ['DevOps / Security', ['DevOps', 'SRE', 'sysadmin', 'cloud engineer', 'security engineer', 'pentester', 'network engineer']],
+      ['QA', ['QA engineer', 'tester', 'test automation', 'ποιοτικός έλεγχος']],
+      ['Design / UX', ['UX designer', 'UI designer', 'product designer', 'γραφίστας']],
+      ['Founder / CEO', ['founder', 'CEO', 'ιδρυτής', 'ιδιοκτήτης εταιρείας', 'συνιδρυτής']],
+      ['Φοιτητής', ['φοιτητής', 'σπουδάζω', 'intern', 'πρακτική άσκηση', 'μαθητής']],
     ]},
     { id: 'q2', text: 'Ποιο εργαλείο ή τεχνολογία σε ενθουσίασε φέτος;', hint: 'π.χ. Claude Code, Rust, n8n, Supabase…', maxAnswers: 2, categories: [
       ['AI βοηθοί κώδικα', ['Claude Code', 'Cursor editor', 'GitHub Copilot', 'AI που γράφει κώδικα', 'Windsurf', 'Codex']],
@@ -62,4 +83,13 @@ window.POLL_CONFIG = {
       ['Data & βάσεις δεδομένων', ['SQL', 'PostgreSQL', 'data engineering', 'vector databases', 'NoSQL']],
     ]},
   ],
+};
+
+// Βοηθός: σε ποιο βήμα είναι μια ερώτηση (οι ερωτήσεις ίδιου group = ένα βήμα).
+window.POLL_STEP = function (qid) {
+  const Q = window.POLL_CONFIG.questions, keys = [];
+  Q.forEach(q => { const k = q.group || q.id; if (!keys.includes(k)) keys.push(k); });
+  const q = Q.find(x => x.id === qid); if (!q) return null;
+  const k = q.group || q.id, parts = Q.filter(x => (x.group || x.id) === k);
+  return { key: k, n: keys.indexOf(k) + 1, total: keys.length, parts, part: parts.indexOf(q) };
 };

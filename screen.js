@@ -57,8 +57,8 @@ function setQuestion(qid) {
   if (qid === ST.qid) return;
   ST.qid = qid; S.born.clear(); RV.key = ''; AT.nodes.clear(); AT.hubs.clear(); AT.key = '';
   $('start').style.display = qid ? 'none' : 'grid';
-  const q = Q(), idx = C.questions.findIndex(x => x.id === qid);
-  if (q) { $('qNum').textContent = `${idx + 1}/${C.questions.length}`; $('qText').textContent = q.text; $('qBox').classList.remove('swap'); void $('qBox').offsetWidth; $('qBox').classList.add('swap'); }
+  const q = Q(), st = window.POLL_STEP(qid);
+  if (q) { const pl = st.parts.length > 1 ? 'αβγδε'[st.part] : ''; $('qNum').textContent = `${st.n}${pl}/${st.total}` + (pl ? ' · ΓΝΩΡΙΜΙΑ' : ''); $('qText').textContent = q.text; $('qBox').classList.remove('swap'); void $('qBox').offsetWidth; $('qBox').classList.add('swap'); }
   document.querySelectorAll('#qBtns button').forEach(b => b.classList.toggle('on', b.dataset.q === qid));
   rebuildView(); rebuildTicker(); scheduleClassify(100);
 }
@@ -229,7 +229,7 @@ function status(k, state, text) { STAT[k] = { state, text }; const el = $('st-' 
 function renderAdmin() {
   document.body.classList.toggle('admin', ST.admin);
   $('qBtns').textContent = '';
-  C.questions.forEach((q, i) => { const b = document.createElement('button'); b.textContent = 'Ε' + (i + 1); b.title = q.text; b.dataset.q = q.id; b.classList.toggle('on', q.id === ST.qid); b.onclick = () => writeQuestion(q.id).catch(handleMcpError); $('qBtns').appendChild(b); });
+  C.questions.forEach((q, i) => { const st = window.POLL_STEP(q.id), b = document.createElement('button'); b.textContent = 'Ε' + st.n + (st.parts.length > 1 ? 'αβγδε'[st.part] : ''); b.title = q.text; b.dataset.q = q.id; b.classList.toggle('on', q.id === ST.qid); b.onclick = () => writeQuestion(q.id).catch(handleMcpError); $('qBtns').appendChild(b); });
 }
 function stepQ(d) { const i = C.questions.findIndex(q => q.id === ST.qid), n = i < 0 ? 0 : Math.max(0, Math.min(C.questions.length - 1, i + d)); writeQuestion(C.questions[n].id).catch(handleMcpError); }
 function setViz(v) {
@@ -261,13 +261,15 @@ function frame(now) {
 /* ---------- Δοκιμαστική λειτουργία ---------- */
 function startDemo() {
   const BANK = {
-    q1: ['backend σε Java', 'frontend React', 'φοιτητής πληροφορικής', 'data analyst', 'DevOps σε AWS', 'mobile apps με Flutter', 'QA tester', 'embedded C', 'product manager', 'ML engineer, LLMs', 'full stack', 'cybersecurity', 'φοιτήτρια ΗΜΜΥ', 'Laravel', 'γιατρός, απλά περίεργος'],
+    q1a: ['Πληροφορική ΠΘ', 'ΗΜΜΥ ΑΠΘ', 'αυτοδίδακτος', 'μαθηματικό', 'οικονομικά', 'ακόμα φοιτητής', 'φυσική', 'bootcamp'],
+    q1b: ['startup', 'μικρή εταιρεία στη Λάρισα', 'remote για Γερμανία', 'freelancer', 'πανεπιστήμιο', 'πολυεθνική', 'ψάχνω δουλειά'],
+    q1c: ['backend developer', 'tech lead', 'data scientist', 'PM', 'DevOps', 'φοιτητής', 'founder', 'QA'],
     q2: ['Claude Code', 'Cursor', 'Rust', 'n8n', 'Supabase', 'Svelte', 'Ollama', 'Docker', 'MCP', 'Raspberry Pi', 'DuckDB', 'copilot', 'go lang'],
     q3: ['να βρω καλύτερη δουλειά', 'λιγότερα bugs', 'να μάθω Rust', 'περισσότερος ύπνος', 'δικό μου startup', 'meetup κάθε μήνα', 'να περάσει το build με την πρώτη', 'καλή ομάδα', 'υγεία'],
     q4: ['AI agents σε production', 'Kubernetes', 'security', 'AI Act', 'πώς βρίσκω δουλειά', 'clean code', 'Rust', 'IoT στη γεωργία', 'startups', 'PostgreSQL'],
   };
   const btn = $('bSim'); btn.style.display = 'inline-block'; let t = null;
-  const tick = () => { const qid = ST.qid || C.questions[0].id, b = BANK[qid] || BANK.q1; window.Poll.backend.answer({ id: window.Poll.uuid(), session: SESSION, qid, device: window.Poll.uuid(), text: b[Math.floor(Math.random() * b.length)] }); t = setTimeout(tick, 900 + Math.random() * 1400); };
+  const tick = () => { const qid = ST.qid || C.questions[0].id, b = BANK[qid] || BANK.q1a; window.Poll.backend.answer({ id: window.Poll.uuid(), session: SESSION, qid, device: window.Poll.uuid(), text: b[Math.floor(Math.random() * b.length)] }); t = setTimeout(tick, 900 + Math.random() * 1400); };
   btn.onclick = () => { if (t) { clearTimeout(t); t = null; btn.textContent = '▶ Προσομοίωση'; } else { if (!ST.qid) writeQuestion(C.questions[0].id); tick(); btn.textContent = '⏹ Σταμάτα'; } };
   if (params.get('sim') === '1') setTimeout(() => btn.click(), 1200);
 }
