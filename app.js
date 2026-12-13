@@ -77,11 +77,11 @@
       async answer(row) {
         const mine = state.answers.filter(a => a.qid === row.qid && a.device === row.device).length;
         if (mine >= (/^z/.test(row.qid) ? 1 : 3)) throw new Error('max answers per device reached');
-        if (/^z/.test(row.qid) && !(state.qid === row.qid && state.phase === 'open')) throw new Error('quiz closed');
+        if (/^z/.test(row.qid) && !((state.qid === row.qid && state.phase === 'open') || (state.phase === 'race' && state.qid === 'r' + row.qid.slice(1).split('.')[0]))) throw new Error('quiz closed');
         push({ kind: 'answer', row: { ...row, created_at: new Date().toISOString() } });
       },
       async setQuestion(qid) { push({ kind: 'question', qid }); },
-      async setStep(qid, phase) { const opened = { ...state.opened }; if (phase === 'open') opened[qid] = new Date().toISOString(); push({ kind: 'question', qid, phase, opened }); },
+      async setStep(qid, phase) { const opened = { ...state.opened }; if (phase === 'open' || phase === 'race') opened[qid] = new Date().toISOString(); push({ kind: 'question', qid, phase, opened }); },
       async hide(id) { push({ kind: 'hidden', id }); },
       reset() { push({ reset: true }); },
     };

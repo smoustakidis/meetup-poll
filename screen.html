@@ -125,6 +125,43 @@ body[data-mode=quiz] .qrc{transform:scale(.72);transform-origin:left bottom}
 .qz-answer{font:900 40px var(--disp);color:#8ef0c0;margin:6px 0}
 .qz-conf{position:fixed;top:-20px;width:10px;height:16px;border-radius:2px;animation:fall linear infinite}
 @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+
+.qz-go{display:inline-block;margin:6px 0 22px;font:800 20px var(--disp);background:var(--cream);color:#1d1a1b;padding:12px 20px;border-radius:999px;animation:pulse .8s infinite alternate}
+.qz-race{position:absolute;left:4vw;right:4vw;top:96px;bottom:20px;display:flex;flex-direction:column}
+.qz-clock{font:800 40px var(--mono);color:var(--cream)}
+.qz-track{position:relative;flex:1;display:flex;flex-direction:column;justify-content:center;gap:8px;margin:14px 0 6px;padding-right:70px;
+  background:repeating-linear-gradient(90deg,transparent 0 calc(16.66% - 1px),#ffffff10 calc(16.66% - 1px) 16.66%);border-right:4px dashed #f1e9dd88}
+.qz-finish{position:absolute;right:-28px;top:-34px;font-size:40px}
+.qz-lane{display:grid;grid-template-columns:240px 1fr;align-items:center;gap:14px;min-height:46px;max-height:70px;flex:1;border-bottom:1px solid #ffffff12;background:linear-gradient(90deg,#ffffff06,transparent)}
+.qz-lane.lead{background:linear-gradient(90deg,#d9a44122,transparent)}
+.qz-lname{display:flex;flex-direction:column;line-height:1.15;padding-left:10px;border-left:4px solid #ffffff22}
+.qz-lane.lead .qz-lname{border-left-color:#d9a441}
+.qz-lname b{font:800 19px var(--disp);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qz-lname span{font:700 13px var(--mono);color:#cfc4c8}
+.qz-run{position:relative;height:100%}
+.qz-deer{position:absolute;bottom:2px;width:120px;height:60px;transition:left 1.6s cubic-bezier(.2,.8,.2,1);animation:gallop .5s ease-in-out infinite alternate}
+.qz-lane.fin .qz-deer{animation:none}
+.qz-deer svg{width:100%;height:100%;filter:drop-shadow(0 6px 10px #0009)}
+.qz-flag{position:absolute;right:-8px;top:-14px;font-style:normal;font-size:22px}
+@keyframes gallop{to{transform:translateY(-4px) rotate(-1.5deg)}}
+.qz-foot{text-align:center;font-size:20px}
+.qz-review{position:absolute;left:4vw;right:4vw;top:92px;bottom:20px;display:flex;flex-direction:column}
+.qz-rgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:14px;flex:1;align-content:start}
+.qz-review.all .qz-rgrid{grid-template-columns:repeat(3,1fr);gap:8px;grid-auto-flow:column;grid-template-rows:repeat(6,auto)}
+.qz-rc{background:#0b0809d9;border:1px solid #ffffff1c;border-radius:12px;padding:12px 14px;animation:rowin .5s both}
+.qz-rhead{display:flex;gap:10px;align-items:flex-start}
+.qz-rnum{font:800 13px var(--mono);background:var(--red);color:var(--cream);border-radius:6px;padding:2px 7px;white-space:nowrap}
+.qz-rq{font:700 15px/1.3 var(--disp);color:#e9e2d8;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.qz-ra{display:flex;gap:10px;align-items:center;margin-top:9px;background:var(--c);border-radius:8px;padding:7px 10px;font:800 17px var(--disp)}
+.qz-ra b{font:800 15px var(--mono);background:#0003;border-radius:5px;padding:1px 7px}
+.qz-rbar{height:6px;background:#ffffff14;border-radius:3px;margin-top:9px;overflow:hidden}
+.qz-rbar i{display:block;height:100%;background:#8ef0c0;animation:grow 1.2s both}
+.qz-rstat{font:700 12px var(--mono);color:#cfc4c8;margin-top:4px}
+.qz-rnote{font:500 13px/1.35 var(--disp);color:#cfc4c8;margin:6px 0 0}
+.qz-review.all .qz-rq{-webkit-line-clamp:1;font-size:13px}
+.qz-rmini{margin-left:auto;font:700 12px var(--mono);font-style:normal;background:#0004;border-radius:5px;padding:2px 6px;white-space:nowrap}
+body[data-sub=review] .qrc{display:none}
+.qz-review.all .qz-rgrid{gap:7px 12px}.qz-review.all .qz-ra{font-size:14px;padding:5px 9px;margin-top:6px}.qz-review.all .qz-rc{padding:8px 10px}
 #bSim{display:none}
 #rbar{position:absolute;z-index:4;left:0;top:0;height:6px;width:0;background:linear-gradient(90deg,#f1e9dd,#ffd166);transition:width .3s}
 body[data-viz=map] .ticker,body[data-viz=map] .legend{display:none!important}

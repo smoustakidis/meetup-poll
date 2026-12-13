@@ -96,6 +96,7 @@ window.POLL_STEP = function (qid) {
 
 // ===== Quiz (ερωτήσεις: Βαγγέλης Λώλος). Παίζουν ομάδες: ένα κινητό = μία ομάδα. =====
 window.POLL_CONFIG.quiz = {
+ "mode": "race",
  "points": 100,
  "speedBonus": 50,
  "rounds": [
@@ -362,13 +363,16 @@ window.POLL_STEPS = function () {
   const C = window.POLL_CONFIG, out = [];
   (C.flow || C.questions.map(q => q.id)).forEach(f => {
     if (f !== 'quiz') { out.push({ qid: f, phase: null, kind: 'poll' }); return; }
+    const race = C.quiz.mode === 'race';
     C.quiz.rounds.forEach((r, i) => {
       out.push({ qid: r.id, phase: 'intro', kind: 'intro', round: i });
-      r.questions.forEach(q => { out.push({ qid: q.id, phase: 'open', kind: 'quiz', round: i }); out.push({ qid: q.id, phase: 'reveal', kind: 'quiz', round: i }); });
+      if (race) { out.push({ qid: r.id, phase: 'race', kind: 'race', round: i }); out.push({ qid: r.id, phase: 'review', kind: 'review', round: i }); }
+      else r.questions.forEach(q => { out.push({ qid: q.id, phase: 'open', kind: 'quiz', round: i }); out.push({ qid: q.id, phase: 'reveal', kind: 'quiz', round: i }); });
       out.push({ qid: 'b' + (i + 1), phase: 'board', kind: 'board', round: i });
     });
     out.push({ qid: C.quiz.tiebreaker.id, phase: 'open', kind: 'tb' }); out.push({ qid: C.quiz.tiebreaker.id, phase: 'reveal', kind: 'tb' });
     out.push({ qid: 'final', phase: 'board', kind: 'final' });
+    out.push({ qid: 'recap', phase: 'review', kind: 'recap' });
   });
   return out;
 };
@@ -386,13 +390,18 @@ window.QUIZ_SCORE = function (answers, opened, hidden, liveQid) {
   answers.filter(a => a.qid === 'team' && !hid.has(a.id) && a.device).forEach(a => { team(a.device).name = String(a.text).slice(0, 30); });
   const first = new Map();
   answers.forEach(a => { if (!/^z/.test(a.qid) || hid.has(a.id) || !a.device) return; const k = a.qid + '|' + a.device; if (!first.has(k)) first.set(k, a); });
-  const done = Object.keys(opened || {}).filter(q => q !== liveQid && window.QUIZ_Q(q) && !window.QUIZ_Q(q).tb).sort((a, b) => String(opened[a]).localeCompare(String(opened[b])));
-  const lastQ = done[done.length - 1];
-  for (const qid of done) {
-    const info = window.QUIZ_Q(qid), t0 = Date.parse(opened[qid]), dur = info.time * 1000;
-    for (const a of first.values()) {
-      if (a.qid !== qid) continue;
-      const tm = team(a.device), dt = Date.parse(a.created_at) - t0; tm.answered++;
+  // ποιες απαντήσεις μετράνε και από πότε μετράει ο χρόνος τους
+  const starts = new Map();   // key qid|dev -> t0
+  Object.keys(opened || {}).forEach(q => { const i = window.QUIZ_Q(q); if (i && !i.tb && q !== liveQid) first.forEach((a, k) => { if (a.qid === q) starts.set(k, Date.parse(opened[q])); }); });
+  Z.rounds.forEach((r, ri) => { if (!opened || !opened[r.id]) return; const t0 = Date.parse(opened[r.id]), ids = new Set(r.questions.map(q => q.id)), byDev = new Map();
+    first.forEach((a, k) => { if (ids.has(a.qid)) { if (!byDev.has(a.device)) byDev.set(a.device, []); byDev.get(a.device).push([k, a]); } });
+    byDev.forEach(list => { list.sort((x, y) => String(x[1].created_at).localeCompare(String(y[1].created_at))); let prev = t0;
+      list.forEach(([k, a]) => { if (!starts.has(k) || starts.get(k) < t0) starts.set(k, prev); prev = Date.parse(a.created_at); }); }); });
+  let lastT = 0, lastQ = null; first.forEach((a, k) => { if (starts.has(k) && Date.parse(a.created_at) > lastT) { lastT = Date.parse(a.created_at); lastQ = a.qid; } });
+  for (const [k, a] of first) {
+    if (!starts.has(k)) continue;
+    { const qid = a.qid, info = window.QUIZ_Q(qid), t0 = starts.get(k), dur = info.time * 1000;
+      const tm = team(a.device), dt = Date.parse(a.created_at) - t0; tm.answered++; tm.done = (tm.done || 0) + 1; tm.lastAt = Math.max(tm.lastAt || 0, Date.parse(a.created_at));
       if (!(dt <= dur + 3000)) continue;
       const pick = 'ABCD'.indexOf(String(a.text).charAt(0)); let joker = String(a.text).includes('!');
       if (joker) { if (tm.jokers.has(info.ri)) joker = false; else tm.jokers.add(info.ri); }

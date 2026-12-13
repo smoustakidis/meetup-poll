@@ -56,6 +56,8 @@ textarea{min-height:84px;resize:none}
 .locked{margin-top:14px;font:700 16px 'JetBrains Mono',monospace;color:var(--cr)}
 .verdict{margin-top:16px;font-weight:900;font-size:26px}
 .verdict.yes{color:#8ef0c0}.verdict.no{color:#ff9fb3}
+.rprog{display:flex;gap:5px;margin:6px 0 10px}.rprog i{flex:1;height:6px;border-radius:3px;background:#ffffff1f}.rprog i.d{background:var(--hi)}.rprog i.c{background:var(--cr)}
+.verdict.big{font-size:40px;text-align:center;margin:60px 0}
 .bigrank{font-weight:900;font-size:56px;margin:10px 0;color:var(--cr)}
 .wait{text-align:center;padding:60px 10px}
 .wait .big{font-size:56px;margin-bottom:12px}
@@ -144,13 +146,13 @@ async function send() {
 
 /* ===================== QUIZ (ομάδες) ===================== */
 const Z = C.quiz, LET = 'ABCD', QCOL = ['#c2365f', '#2f9e8f', '#d9a441', '#4f7cac'];
-function isQuizStep(qid) { return !!qid && (!!window.QUIZ_Q(qid) || /^r\d$/.test(qid) || /^b\d$/.test(qid) || qid === 'final'); }
+function isQuizStep(qid) { return !!qid && (!!window.QUIZ_Q(qid) || /^r\d$/.test(qid) || /^b\d$/.test(qid) || qid === 'final' || qid === 'recap'); }
 function myTeam() { const t = P.state.answers.filter(a => a.qid === 'team' && a.device === DEV && !P.state.hidden.has(a.id)); return t.length ? t[t.length - 1].text : ''; }
 function myQuiz(qid) { return P.state.answers.find(a => a.qid === qid && a.device === DEV); }
 function jokerUsed(ri) { return Z.rounds[ri].questions.some(q => { const a = myQuiz(q.id); return a && String(a.text).includes('!'); }); }
 let quizKey = null, qTimer = null, jokerOn = false;
 function renderQuiz(force) {
-  const qid = P.state.qid, ph = P.state.phase, key = qid + '|' + ph + '|' + (myTeam() ? 1 : 0);
+  const qid = P.state.qid, ph = P.state.phase, key = qid + '|' + ph + '|' + (myTeam() ? 1 : 0) + (ph === 'race' ? '|' + P.state.answers.filter(a => a.device === DEV).length : '');
   if (!force && quizKey === key) return; quizKey = key; shownQ = undefined; clearInterval(qTimer);
   const v = $('view'); v.textContent = '';
   const card = el('section', 'qcard'); v.appendChild(card);
@@ -169,8 +171,12 @@ function renderQuiz(force) {
   head.lastChild.onclick = () => { const n = prompt('Νέο όνομα ομάδας', team); if (n && P.clean(n, 30).length > 1) P.backend.answer({ id: P.uuid(), session: P.SESSION, qid: 'team', device: DEV, text: P.clean(n, 30) }).catch(() => toast('Δεν άλλαξε')); };
   card.append(head);
   const ri = /^r(\d)$/.exec(qid);
+  if (ri && ph === 'race') { raceView(card, +ri[1] - 1); return; }
+  if (ri && ph === 'review') { const r = Z.rounds[+ri[1] - 1], list = window.QUIZ_SCORE(P.state.answers, P.state.opened, P.state.hidden, null), me = list.find(t => t.dev === DEV);
+    card.append(el('h1', null, '🏁 ' + r.title + ': οι απαντήσεις'), el('p', 'sub', me ? `Πήρατε ${me.rounds[+ri[1] - 1]} πόντους σε αυτόν τον γύρο.` : ''), el('p', 'sub', 'Δείτε στην οθόνη τις σωστές απαντήσεις 👀')); return; }
+  if (qid === 'recap') { card.append(el('h1', null, '📜 Όλες οι απαντήσεις'), el('p', 'sub', 'Δείτε την οθόνη 👀. Ευχαριστούμε που παίξατε! 🎄')); return; }
   if (ri) { const r = Z.rounds[+ri[1] - 1];
-    card.append(el('h1', null, r.title + ': ' + r.subtitle), el('p', 'sub', `${r.questions.length} ερωτήσεις. Κάθε σωστή φέρνει 100 πόντους, και έως 50 ακόμα αν απαντήσετε γρήγορα.`), el('div', 'joker-info', '🃏 Έχετε ένα joker σε αυτόν τον γύρο: διπλασιάζει τους πόντους μιας ερώτησης.'), el('p', 'sub', 'Δείτε την οθόνη 👀'));
+    card.append(el('h1', null, r.title + ': ' + r.subtitle), el('p', 'sub', Z.mode === 'race' ? `${r.questions.length} ερωτήσεις, η μία μετά την άλλη, με τον δικό σας ρυθμό: ${r.time}″ η καθεμία. Σωστή = 100 πόντοι + έως 50 για ταχύτητα. Ξεκινάτε όταν δοθεί το σήμα.` : `${r.questions.length} ερωτήσεις. Κάθε σωστή φέρνει 100 πόντους, και έως 50 ακόμα αν απαντήσετε γρήγορα.`), el('div', 'joker-info', '🃏 Έχετε ένα joker σε αυτόν τον γύρο: διπλασιάζει τους πόντους μιας ερώτησης.'), el('p', 'sub', 'Δείτε την οθόνη 👀'));
     return; }
   if (/^b\d$/.test(qid) || qid === 'final') { const list = window.QUIZ_SCORE(P.state.answers, P.state.opened, P.state.hidden, null), k = list.findIndex(t => t.dev === DEV);
     card.append(el('h1', null, qid === 'final' ? '🏆 Τελική κατάταξη' : '🏆 Κατάταξη'), el('div', 'bigrank', k >= 0 ? `${k + 1}η θέση` : '—'), el('p', 'sub', k >= 0 ? `${list[k].total} πόντοι · ${list[k].correct} σωστές` : 'Δεν έχετε πόντους ακόμα.'), el('p', 'sub', 'Δείτε την οθόνη 👀'));
@@ -205,6 +211,39 @@ function renderQuiz(force) {
     const tick = () => { const left = Math.max(0, Math.ceil((t0 + dur - Date.now()) / 1000)); timer.textContent = left ? '⏱ ' + left + '″' : '⏱ Τέλος χρόνου';
       timer.classList.toggle('low', left <= 5); if (!left) { clearInterval(qTimer); opts.querySelectorAll('button').forEach(b => b.disabled = true); } };
     tick(); qTimer = setInterval(tick, 250); }
+}
+
+/* --- αγώνας: η ομάδα παίζει τον γύρο με δικό της ρυθμό --- */
+let raceShown = null, raceFb = null;
+function raceView(card, rix) {
+  const r = Z.rounds[rix], qs = r.questions, done = qs.filter(q => myQuiz(q.id)), k = done.length;
+  if (raceFb && Date.now() - raceFb.t < 1100) {   // σύντομο «σωστό/λάθος» πριν την επόμενη
+    card.append(el('div', 'qnum', `${r.title} · ${k}/${qs.length}`), el('div', 'verdict big ' + (raceFb.ok ? 'yes' : 'no'), raceFb.ok ? '🎉 Σωστό!' : raceFb.skip ? '⏱ Τέλος χρόνου' : '❌ Λάθος'));
+    setTimeout(() => renderQuiz(true), 1150 - (Date.now() - raceFb.t)); return; }
+  if (k >= qs.length) { const list = window.QUIZ_SCORE(P.state.answers, P.state.opened, P.state.hidden, null), pos = list.findIndex(t => t.dev === DEV);
+    card.append(el('div', 'qnum', r.title), el('h1', null, '🏁 Τερματίσατε!'), el('div', 'bigrank', pos >= 0 ? `${pos + 1}η θέση` : ''), el('p', 'sub', pos >= 0 ? `${list[pos].total} πόντοι συνολικά · ${list[pos].correct} σωστές` : ''), el('p', 'sub', 'Δείτε τον αγώνα στην οθόνη 👀')); return; }
+  const q = qs[k];
+  if (!raceShown || raceShown.id !== q.id) raceShown = { id: q.id, t: Date.now() };
+  const prog = el('div', 'rprog'); qs.forEach((x, i) => prog.appendChild(el('i', i < k ? 'd' : i === k ? 'c' : '')));
+  card.append(el('div', 'qnum', `${r.title} · ερώτηση ${k + 1}/${qs.length}`), prog, el('h1', 'qq', q.text));
+  if (q.code) card.append(el('pre', 'code', q.code));
+  const timer = el('div', 'qtimer'); card.append(timer);
+  const opts = el('div', 'opts'); card.append(opts);
+  q.options.forEach((o, j) => { const b = el('button', 'opt'); b.style.setProperty('--c', QCOL[j]); b.append(el('b', null, LET[j]), el('span', null, o)); b.onclick = () => raceAnswer(q, j); opts.appendChild(b); });
+  if (!jokerUsed(rix)) { const jb = el('button', 'joker' + (jokerOn ? ' on' : ''), jokerOn ? '🃏 Joker ενεργό: διπλοί πόντοι' : '🃏 Παίξτε το joker σε αυτή (x2)'); jb.onclick = () => { jokerOn = !jokerOn; jb.className = 'joker' + (jokerOn ? ' on' : ''); jb.textContent = jokerOn ? '🃏 Joker ενεργό: διπλοί πόντοι' : '🃏 Παίξτε το joker σε αυτή (x2)'; }; card.append(jb); }
+  const dur = (q.time || r.time) * 1000;
+  const tick = () => { const left = Math.max(0, Math.ceil((raceShown.t + dur - Date.now()) / 1000)); timer.textContent = left ? '⏱ ' + left + '″' : '⏱ Τέλος χρόνου'; timer.classList.toggle('low', left <= 5);
+    if (!left) { clearInterval(qTimer); raceAnswer(q, -1); } };
+  tick(); qTimer = setInterval(tick, 250);
+}
+let raceBusy = false;
+async function raceAnswer(q, j) {
+  if (raceBusy || myQuiz(q.id)) return; raceBusy = true; clearInterval(qTimer);
+  document.querySelectorAll('.opt,.joker').forEach(b => b.disabled = true);
+  const txt = j < 0 ? '-' : LET[j] + (jokerOn ? '!' : '');
+  try { await P.backend.answer({ id: P.uuid(), session: P.SESSION, qid: q.id, device: DEV, text: txt }); raceFb = { t: Date.now(), ok: j === q.correct, skip: j < 0 }; if (j >= 0) jokerOn = false; }
+  catch (e) { toast(/closed/.test(e.message) ? 'Ο γύρος έκλεισε' : /max answers/.test(e.message) ? 'Έχετε ήδη απαντήσει' : 'Δεν στάλθηκε, ξαναδοκιμάστε'); }
+  raceBusy = false; renderQuiz(true);
 }
 async function answerQuiz(qid, k, btn) {
   const txt = LET[k] + (jokerOn ? '!' : ''); document.querySelectorAll('.opt').forEach(b => b.disabled = true); btn.classList.add('picked');
