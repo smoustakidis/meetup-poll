@@ -60,6 +60,7 @@ textarea{min-height:84px;resize:none}
 .verdict.big{font-size:40px;text-align:center;margin:60px 0}
 .bigrank{font-weight:900;font-size:56px;margin:10px 0;color:var(--cr)}
 .term{margin:26px auto 0;max-width:290px;text-align:left;background:#0b0809d9;border:1px solid var(--line);border-radius:10px;padding:12px 14px;font:600 13px/1.7 'JetBrains Mono',monospace;color:var(--cr);display:flex;flex-direction:column}
+.term .ok{color:#8ef0c0}
 .term .dim{color:#8f8489}.term .dim:after{content:'...';animation:dots 1.5s steps(4) infinite;display:inline-block;width:2.2ch;overflow:hidden;vertical-align:bottom}
 @keyframes dots{0%{width:0}100%{width:2.2ch}}
 .cur{display:inline-block;width:8px;height:14px;background:var(--cr);vertical-align:-2px;animation:cur 1s steps(1) infinite}
@@ -102,6 +103,7 @@ textarea{min-height:84px;resize:none}
 const P = window.Poll, C = P.C, DEV = P.deviceId();
 const $ = id => document.getElementById(id);
 $('title').textContent = C.title;
+const TREE_SVG = '<svg viewBox="0 0 120 150" class="xtree"><polygon points="60,6 64,16 75,16 66,22 69,33 60,26 51,33 54,22 45,16 56,16" class="xstar"/><path d="M60 30 L88 66 H74 L98 98 H80 L106 132 H14 L40 98 H22 L46 66 H32 Z" fill="#1e5b44"/><path d="M60 30 L88 66 H74 L98 98 H80 L106 132 H60 Z" fill="#174a37"/><rect x="52" y="132" width="16" height="14" rx="2" fill="#6b4630"/><g class="xb"><circle cx="50" cy="60" r="4" fill="#c2365f"/><circle cx="72" cy="78" r="4" fill="#d9a441"/><circle cx="44" cy="90" r="4" fill="#f1e9dd"/><circle cx="66" cy="104" r="4" fill="#c2365f"/><circle cx="84" cy="118" r="4" fill="#2f9e8f"/><circle cx="36" cy="120" r="4" fill="#d9a441"/><circle cx="58" cy="122" r="4" fill="#f1e9dd"/><circle cx="76" cy="94" r="3.5" fill="#2f9e8f"/></g></svg>';
 function sparkle() {   // αστεράκια όταν η απάντηση είναι σωστή
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const box = document.createElement('div'); box.className = 'sparkle'; document.body.appendChild(box);
@@ -123,7 +125,7 @@ function render(force) {
   shownQ = key;
   const v = $('view'); v.textContent = '';
   if (!q) {
-    const w = el('div', 'wait'); const tr = el('div', 'big'); tr.innerHTML = '<svg viewBox="0 0 120 150" class="xtree"><polygon points="60,6 64,16 75,16 66,22 69,33 60,26 51,33 54,22 45,16 56,16" class="xstar"/><path d="M60 30 L88 66 H74 L98 98 H80 L106 132 H14 L40 98 H22 L46 66 H32 Z" fill="#1e5b44"/><path d="M60 30 L88 66 H74 L98 98 H80 L106 132 H60 Z" fill="#174a37"/><rect x="52" y="132" width="16" height="14" rx="2" fill="#6b4630"/><g class="xb"><circle cx="50" cy="60" r="4" fill="#c2365f"/><circle cx="72" cy="78" r="4" fill="#d9a441"/><circle cx="44" cy="90" r="4" fill="#f1e9dd"/><circle cx="66" cy="104" r="4" fill="#c2365f"/><circle cx="84" cy="118" r="4" fill="#2f9e8f"/><circle cx="36" cy="120" r="4" fill="#d9a441"/><circle cx="58" cy="122" r="4" fill="#f1e9dd"/><circle cx="76" cy="94" r="3.5" fill="#2f9e8f"/></g></svg>'; w.append(tr, el('h1', null, 'Περιμένουμε την πρώτη ερώτηση 🎄'), el('p', 'sub', 'Μείνε σε αυτή τη σελίδα. Η ερώτηση θα εμφανιστεί μόνη της.')); const t = el('div', 'term'); t.innerHTML = '<span>$ git checkout christmas-meetup</span><span class="dim">waiting for host</span><span>$ <i class="cur"></i></span>'; w.appendChild(t);
+    const w = el('div', 'wait'); const tr = el('div', 'big'); tr.innerHTML = TREE_SVG; w.append(tr, el('h1', null, 'Περιμένουμε την πρώτη ερώτηση 🎄'), el('p', 'sub', 'Μείνε σε αυτή τη σελίδα. Η ερώτηση θα εμφανιστεί μόνη της.')); const t = el('div', 'term'); t.innerHTML = '<span>$ git checkout christmas-meetup</span><span class="dim">waiting for host</span><span>$ <i class="cur"></i></span>'; w.appendChild(t);
     v.appendChild(w); return;
   }
   const card = el('section', 'qcard');
@@ -180,7 +182,7 @@ async function send() {
 
 /* ===================== QUIZ (ομάδες) ===================== */
 const Z = C.quiz, LET = 'ABCD', QCOL = ['#c2365f', '#2f9e8f', '#d9a441', '#4f7cac'];
-function isQuizStep(qid) { return !!qid && (!!window.QUIZ_Q(qid) || /^r\d$/.test(qid) || /^b\d$/.test(qid) || qid === 'final' || qid === 'recap'); }
+function isQuizStep(qid) { return !!qid && (!!window.QUIZ_Q(qid) || /^r\d$/.test(qid) || /^b\d$/.test(qid) || qid === 'final' || qid === 'recap' || qid === 'bye'); }
 function myTeam() { const t = P.state.answers.filter(a => a.qid === 'team' && a.device === DEV && !P.state.hidden.has(a.id)); return t.length ? t[t.length - 1].text : ''; }
 function myQuiz(qid) { return P.state.answers.find(a => a.qid === qid && a.device === DEV); }
 function jokerUsed(ri) { return Z.rounds[ri].questions.some(q => { const a = myQuiz(q.id); return a && String(a.text).includes('!'); }); }
@@ -191,6 +193,10 @@ function renderQuiz(force) {
   const v = $('view'); v.textContent = '';
   const card = el('section', 'qcard'); v.appendChild(card);
   const team = myTeam();
+  if (qid === 'bye') { const tr = el('div', 'big'); tr.innerHTML = TREE_SVG; tr.style.textAlign = 'center';
+    const t = el('div', 'term'); t.innerHTML = '<span>$ git tag v2027</span><span>$ git push origin 2027</span><span class="ok">✓ Καλή χρονιά!</span>';
+    card.append(tr, el('h1', null, 'Καλά Χριστούγεννα! 🎄'), el('p', 'sub', 'Ευχαριστούμε που ήρθατε. Τα λέμε στο επόμενο meetup!'), t); card.style.textAlign = 'center'; return; }
+  if (!team && (/^b\d$/.test(qid) || qid === 'final' || qid === 'recap')) { card.append(el('h1', null, '🏆 Κατάταξη'), el('p', 'sub', 'Δείτε την οθόνη 👀')); return; }
   // όνομα ομάδας (μία φορά)
   if (!team) {
     card.append(el('div', 'qnum', '🎄 QUIZ'), el('h1', null, 'Πώς λέγεται η ομάδα σας;'), el('p', 'sub', 'Ένα κινητό ανά ομάδα. Το όνομα θα φαίνεται στην οθόνη.'));

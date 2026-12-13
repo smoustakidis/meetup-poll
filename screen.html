@@ -196,6 +196,20 @@ body.admin .grp.adm{display:flex}
 .qz-review.all .qz-rq{font-size:clamp(11px,min(.95vw,1.7vh),19px);-webkit-line-clamp:1}
 .qz-review.all .qz-ra{font-size:clamp(12px,min(1.1vw,2vh),22px);padding:5px 10px;margin-top:6px}
 .qz-review.all .qz-ra b{font-size:clamp(12px,.9vw,18px)}
+
+#bye{position:absolute;inset:0;z-index:5;display:none;place-items:center;background:radial-gradient(circle at 50% 40%,#2a1820,#0a0809)}
+body[data-step=bye] #bye{display:grid}
+body[data-step=bye] #quiz,body[data-step=bye] .qrc{display:none!important}
+#bye .in{position:relative;z-index:1;text-align:center;padding:30px}
+#bye .biglogo{width:min(24vw,280px);margin:0 auto 10px}
+#bye h2{margin:0 0 12px;font:900 clamp(40px,5.6vw,96px)/1.02 var(--disp);letter-spacing:-.02em}
+#bye h2 em{font-style:normal;color:var(--cream);background:var(--red);padding:0 .18em;border-radius:6px}
+#bye p{font:600 clamp(18px,1.8vw,30px) var(--disp);color:#e6dde1;margin:0 0 22px}
+.byeterm{display:inline-flex;flex-direction:column;text-align:left;background:#0b0809e6;border:1px solid #ffffff22;border-radius:12px;padding:14px 20px;font:700 clamp(14px,1.2vw,22px)/1.7 var(--mono);color:var(--cream)}
+.byeterm .ok{color:#8ef0c0}
+.cur{display:inline-block;width:.55em;height:1em;background:var(--cream);vertical-align:-2px;animation:cur 1s steps(1) infinite}
+@keyframes cur{50%{opacity:0}}
+.stickers{position:absolute;inset:0;pointer-events:none}
 #bSim{display:none}
 #rbar{position:absolute;z-index:4;left:0;top:0;height:6px;width:0;background:linear-gradient(90deg,#f1e9dd,#ffd166);transition:width .3s}
 body[data-viz=map] .ticker,body[data-viz=map] .legend{display:none!important}
@@ -220,6 +234,12 @@ body[data-viz=map] .ticker,body[data-viz=map] .legend{display:none!important}
 <div class="ticker" id="ticker"></div>
 <div class="legend" id="legend"></div>
 <div id="quiz"></div>
+<div id="bye"><div class="stickers"></div><div class="in">
+  <div class="biglogo" data-logo></div>
+  <h2>Καλά Χριστούγεννα<br><em>&amp; καλή χρονιά!</em> 🎄</h2>
+  <p>Ευχαριστούμε που ήρθατε. Τα λέμε στο επόμενο meetup!</p>
+  <div class="byeterm"><span>$ git tag v2027</span><span>$ git push origin 2027</span><span class="ok">✓ Καλή χρονιά από τα larissa-devs</span><span>$ <i class="cur"></i></span></div>
+</div></div>
 <div id="resetModal"><div class="rs">
   <h3>⟲ Reset δραστηριότητας</h3>
   <p id="rsInfo"></p>
@@ -229,7 +249,7 @@ body[data-viz=map] .ticker,body[data-viz=map] .legend{display:none!important}
   <div id="rsErr"></div><button id="rsCancel" class="rsc">Ακύρωση</button>
 </div></div>
 <div class="qrc"><div class="h">📱 Απάντησε εδώ</div><div id="qr"></div><div class="u" id="url"></div></div>
-<div id="start"><div id="stickers"></div><div class="in">
+<div id="start"><div id="stickers" class="stickers"></div><div class="in">
   <div><div class="biglogo" data-logo></div><h2>Το κοινό<br><em>μιλάει</em> 🎄</h2><p>Σκάναρε τον κωδικό με το κινητό σου. Γράψε ό,τι θέλεις. Το AI βάζει τις απαντήσεις σε ομάδες ζωντανά, εδώ στην οθόνη.</p>
   <div class="go"><button onclick="stepQ(0)">▶ Ξεκινάμε με την 1η ερώτηση</button><br><button id="resume" class="resume" style="display:none"></button></div></div>
   <div class="qbig" id="qr2"></div>

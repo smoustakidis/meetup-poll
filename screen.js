@@ -315,11 +315,11 @@ function renderAdmin() {
   });
   markSection();
 }
-function sectionOf(qid) { if (!qid) return ''; if (qid === 'final' || qid === 'recap' || qid === C.quiz.tiebreaker.id) return 'final'; const i = window.QUIZ_Q(qid); if (i && !i.tb) return 'r' + i.ri; let m = /^[rb](\d)$/.exec(qid); if (m) return 'r' + (m[1] - 1); return qid; }
+function sectionOf(qid) { if (!qid) return ''; if (qid === 'final' || qid === 'recap' || qid === 'bye' || qid === C.quiz.tiebreaker.id) return 'final'; const i = window.QUIZ_Q(qid); if (i && !i.tb) return 'r' + i.ri; let m = /^[rb](\d)$/.exec(qid); if (m) return 'r' + (m[1] - 1); return qid; }
 function stepLabel(qid, phase) {
   if (!qid) return 'αρχή'; const q = C.questions.find(x => x.id === qid); if (q) { const st = window.POLL_STEP(qid); return 'Ερώτηση ' + st.n + (st.parts.length > 1 ? 'αβγδε'[st.part] : ''); }
   const r = /^r(\d)$/.exec(qid); if (r) return `Γύρος ${r[1]} · ${{ intro: 'εισαγωγή', race: 'αγώνας', review: 'απαντήσεις' }[phase] || ''}`;
-  const b = /^b(\d)$/.exec(qid); if (b) return `Κατάταξη γύρου ${b[1]}`; if (qid === 'final') return 'Τελική κατάταξη'; if (qid === 'recap') return 'Όλες οι απαντήσεις';
+  const b = /^b(\d)$/.exec(qid); if (b) return `Κατάταξη γύρου ${b[1]}`; if (qid === 'final') return 'Τελική κατάταξη'; if (qid === 'recap') return 'Όλες οι απαντήσεις'; if (qid === 'bye') return 'Καλά Χριστούγεννα';
   const z = window.QUIZ_Q(qid); if (z) return z.tb ? 'Tiebreaker' : `${z.round.title} · ερώτηση ${z.index + 1}`; return qid;
 }
 function showResume(db) {
@@ -388,14 +388,15 @@ function startDemo() {
 /* ===== QUIZ στην οθόνη: εισαγωγή γύρου, ερώτηση με χρονόμετρο, αποκάλυψη, κατάταξη ===== */
 const QZ = { key: '', timer: null, autoRevealed: '' };
 const QLET = 'ABCD', QCOLS = ['#c2365f', '#2f9e8f', '#d9a441', '#4f7cac'];
-const isQuizStep = qid => !!qid && (!!window.QUIZ_Q(qid) || /^r\d$/.test(qid) || /^b\d$/.test(qid) || qid === 'final' || qid === 'recap');
+const isQuizStep = qid => !!qid && (!!window.QUIZ_Q(qid) || /^r\d$/.test(qid) || /^b\d$/.test(qid) || qid === 'final' || qid === 'recap' || qid === 'bye');
 function qEl(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
 function quizTeams() { return window.QUIZ_SCORE(ST.answers, ST.opened, ST.hidden, ST.phase === 'open' ? ST.qid : null); }
 function firstAnswers(qid) { const m = new Map(); ST.answers.forEach(a => { if (a.qid === qid && a.device && !ST.hidden.has(a.id) && !m.has(a.device)) m.set(a.device, a); }); return m; }
 function tieAtTop() { const l = quizTeams(); return l.length > 1 && l[0].total > 0 && l[0].total === l[1].total; }
 
 function renderQuizScreen(force) {
-  const box = $('quiz'), qid = ST.qid, ph = ST.phase;
+  const box = $('quiz'), qid = ST.qid, ph = ST.phase; document.body.dataset.step = qid === 'bye' ? 'bye' : '';
+  if (qid === 'bye') { document.body.dataset.mode = 'quiz'; box.textContent = ''; QZ.key = ''; clearInterval(QZ.timer); return; }
   if (!isQuizStep(qid)) { document.body.dataset.mode = 'poll'; document.body.dataset.sub = ''; box.textContent = ''; QZ.key = ''; clearInterval(QZ.timer); return; }
   document.body.dataset.mode = 'quiz'; document.body.dataset.sub = (ph === 'review' || qid === 'recap') ? 'review' : '';
   const teams = quizTeams(), named = teams.filter(t => t.name);
@@ -586,10 +587,11 @@ const STICKERS = {
 };
 
 function placeStickers() {
-  const host = document.getElementById('stickers'); if (!host) return;
+  const hosts = document.querySelectorAll('.stickers'); if (!hosts.length) return;
   const spots = [['freddo', 4, 8, -10, 13], ['tsipouro', 84, 6, 8, 14], ['bug', 3, 62, 9, 11], ['summit', 80, 66, -6, 16], ['term', 62, 82, 5, 13]];
   const back = svg => svg.replace(/<svg viewBox="0 0 (\d+) (\d+)">/, (m, w, h) => `<svg viewBox="-10 -10 ${+w + 20} ${+h + 20}"><rect x="-10" y="-10" width="${+w + 20}" height="${+h + 20}" rx="30" fill="#fbf8f3"/>`);
-  host.innerHTML = spots.map(([k, x, y, r, w], i) => `<div class="stk" style="left:${x}vw;top:${y}vh;width:${w}vw;--r:${r}deg;animation-delay:${-i * 1.7}s">${back(STICKERS[k])}</div>`).join('');
+  const html = spots.map(([k, x, y, r, w], i) => `<div class="stk" style="left:${x}vw;top:${y}vh;width:${w}vw;--r:${r}deg;animation-delay:${-i * 1.7}s">${back(STICKERS[k])}</div>`).join('');
+  hosts.forEach(h => h.innerHTML = html);
   document.querySelectorAll('[data-logo]').forEach(el => el.innerHTML = STICKERS.logo);
 }
 

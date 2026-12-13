@@ -372,7 +372,7 @@ window.POLL_STEPS = function () {
     });
     out.push({ qid: C.quiz.tiebreaker.id, phase: 'open', kind: 'tb' }); out.push({ qid: C.quiz.tiebreaker.id, phase: 'reveal', kind: 'tb' });
     out.push({ qid: 'final', phase: 'board', kind: 'final' });
-    out.push({ qid: 'recap', phase: 'review', kind: 'recap' });
+    out.push({ qid: 'bye', phase: null, kind: 'bye' });
   });
   return out;
 };
