@@ -489,7 +489,8 @@ function drawAtlas(now) {
 /* ===== Χάρτης (Voronoi treemap): ο κύκλος μοιράζεται σε περιοχές ανάλογα με τις απαντήσεις =====
    Επίπεδο 1: κατηγορίες. Επίπεδο 2: οι απαντήσεις (ίδιες/παρόμοιες ενώνονται σε ένα κελί). */
 const VZ = { key: '', cells: [], t0: 0, R: 0, cx: 0, cy: 0, busy: false };
-const VPAL = ['#e8467c', '#c2365f', '#f07aa0', '#a3294f', '#d65a86', '#8a2347', '#f29bb6', '#b8406a', '#6e1a38', '#f5b8c9', '#cf4f78', '#95304f'];
+const VPAL = ['#c2365f', '#d9a441', '#2f9e8f', '#7b5ea7', '#e07a5f', '#4f7cac', '#a86a45', '#b5838d', '#6a994e', '#d4687f', '#5e548e', '#3d8eb9'];
+const vUp = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleUpperCase('el');
 function vNorm(t) { return String(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\p{L}\p{N}+#. ]/gu, ' ').replace(/\s+/g, ' ').trim(); }
 function vPrng(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
 function vResample(poly, N) {
@@ -519,7 +520,7 @@ function vLayout() {
   VZ.fresh = !old.size;
   const order = gs.map(g => g.c);
   root.children.forEach(cat => {
-    const ci = order.indexOf(cat.data.c), base = cat.data.c === VIEW.other ? '#6b5a62' : VPAL[ci % VPAL.length];
+    const ci = order.indexOf(cat.data.c), base = cat.data.c === VIEW.other ? '#5c5257' : VPAL[ci % VPAL.length];
     const ck = 'C' + cat.data.c, poly = vResample(cat.polygon, 64);
     cells.push({ key: ck, cat: true, c: cat.data.c, label: cat.data.label, n: cat.data.n, col: base, to: poly, from: (old.get(ck) || {}).cur || poly.map(() => vCtr(cat.polygon)) });
     (cat.children || []).forEach((leaf, j) => {
@@ -547,6 +548,13 @@ function vArcText(txt, ang, rad, size, col) {
   chars.forEach((ch, i) => { const da = ws[i] / rad, m = a + (bottom ? -1 : 1) * da / 2;
     ctx.save(); ctx.translate(VZ.cx + Math.cos(m) * rad, VZ.cy + Math.sin(m) * rad); ctx.rotate(m + (bottom ? -Math.PI / 2 : Math.PI / 2)); ctx.fillText(ch, 0, 0); ctx.restore(); a += (bottom ? -1 : 1) * da; });
 }
+function vLines(txt, maxW, fs0) {
+  for (let fs = fs0; fs >= 10; fs--) { ctx.font = `600 ${fs}px Inter, sans-serif`; if (ctx.measureText(txt).width <= maxW) return [fs, [txt]]; }
+  const words = txt.split(' '); if (words.length > 1) for (let fs = fs0; fs >= 10; fs--) { ctx.font = `600 ${fs}px Inter, sans-serif`;
+    let best = null; for (let k = 1; k < words.length; k++) { const a = words.slice(0, k).join(' '), b = words.slice(k).join(' '), w = Math.max(ctx.measureText(a).width, ctx.measureText(b).width); if (w <= maxW && (!best || w < best[0])) best = [w, a, b]; }
+    if (best) return [fs, [best[1], best[2]]]; }
+  ctx.font = `600 10px Inter, sans-serif`; let t = txt; while (t.length > 3 && ctx.measureText(t + '…').width > maxW) t = t.slice(0, -1); return t.length > 3 ? [10, [t + '…']] : null;
+}
 function vFitText(txt, maxW, size) { ctx.font = `700 ${size}px Inter, sans-serif`; if (ctx.measureText(txt).width <= maxW) return txt; let t = txt; while (t.length > 3 && ctx.measureText(t + '…').width > maxW) t = t.slice(0, -1); return t.length > 3 ? t + '…' : ''; }
 function drawVoronoi(now) {
   const g = ctx.createRadialGradient(W / 2, H * .55, 0, W / 2, H * .55, Math.max(W, H) * .75); g.addColorStop(0, '#2a0f1c'); g.addColorStop(1, '#0a0508'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
@@ -565,36 +573,42 @@ function drawVoronoi(now) {
   ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R, 0, 6.283); ctx.clip();
   for (const c of VZ.cells) { if (c.cat) continue;
     const ctr = vCtr(c.cur), r = Math.sqrt(Math.abs(VT.polygonArea(c.cur))) || 1;
-    const lg = ctx.createLinearGradient(ctr[0] - r, ctr[1] - r, ctr[0] + r, ctr[1] + r); lg.addColorStop(0, vMix(c.col, .18 - c.shade * .1)); lg.addColorStop(1, vMix(c.col, -.12 - c.shade * .18));
+    const lg = ctx.createLinearGradient(ctr[0] - r, ctr[1] - r, ctr[0] + r, ctr[1] + r); lg.addColorStop(0, vMix(c.col, .1 - c.shade * .08)); lg.addColorStop(1, vMix(c.col, -.22 - c.shade * .1));
     ctx.fillStyle = lg; vPath(c.cur); ctx.fill(); ctx.strokeStyle = 'rgba(20,8,14,.55)'; ctx.lineWidth = 1.2; ctx.stroke();
     if (lastBorn != null && c.ids.includes(lastId)) { const a = (now - lastBorn) / 2200; if (a < 1) { ctx.fillStyle = `rgba(255,255,255,${.55 * (1 - a)})`; vPath(c.cur); ctx.fill(); } }
   }
   // όρια κατηγοριών
-  for (const c of VZ.cells) { if (!c.cat) continue; vPath(c.cur); ctx.strokeStyle = '#14080e'; ctx.lineWidth = 4; ctx.stroke(); ctx.strokeStyle = 'rgba(241,233,221,.28)'; ctx.lineWidth = 1; ctx.stroke(); }
-  // ετικέτες απαντήσεων
+  for (const c of VZ.cells) { if (!c.cat) continue; vPath(c.cur); ctx.strokeStyle = '#0c0508'; ctx.lineWidth = 6; ctx.stroke(); ctx.strokeStyle = 'rgba(241,233,221,.45)'; ctx.lineWidth = 1.2; ctx.stroke(); }
+  // ετικέτες απαντήσεων: μικραίνουν ή σπάνε σε δύο γραμμές πριν κοπούν
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   for (const c of VZ.cells) { if (c.cat) continue;
-    const ctr = vCtr(c.cur), s = Math.sqrt(Math.abs(VT.polygonArea(c.cur))); if (s < 48 || lt < .6) continue;
-    const fs = Math.max(10, Math.min(19, s / 7.5)), txt = vFitText(c.text, s * .9, fs); if (!txt) continue;
-    ctx.globalAlpha = Math.min(1, (lt - .6) * 2.5); ctx.fillStyle = '#fff6f0'; ctx.font = `700 ${fs}px Inter, sans-serif`; ctx.fillText(txt, ctr[0], ctr[1] - (c.n > 1 ? fs * .45 : 0));
-    if (c.n > 1) { ctx.font = `700 ${fs * .8}px ${MONO}`; ctx.fillStyle = 'rgba(255,246,240,.75)'; ctx.fillText('×' + c.n, ctr[0], ctr[1] + fs * .7); }
+    const ctr = vCtr(c.cur), s2 = Math.sqrt(Math.abs(VT.polygonArea(c.cur))); if (s2 < 44 || lt < .6) continue;
+    const maxW = s2 * .88, lines = vLines(c.text, maxW, Math.max(11, Math.min(18, s2 / 7)));
+    if (!lines) continue;
+    const [fs, ls] = lines, lh = fs * 1.1, y0 = ctr[1] - (ls.length - 1) * lh / 2 - (c.n > 1 ? fs * .4 : 0);
+    ctx.globalAlpha = .92 * Math.min(1, (lt - .6) * 2.5); ctx.fillStyle = '#fffaf5'; ctx.font = `600 ${fs}px Inter, sans-serif`;
+    ls.forEach((l, k) => ctx.fillText(l, ctr[0], y0 + k * lh));
+    if (c.n > 1) { ctx.font = `700 ${fs * .8}px ${MONO}`; ctx.fillStyle = 'rgba(255,250,245,.7)'; ctx.fillText('×' + c.n, ctr[0], y0 + ls.length * lh); }
     ctx.globalAlpha = 1;
   }
   ctx.restore();
   // περίγραμμα κύκλου
   ctx.strokeStyle = '#f1e9dd'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 6.283); ctx.stroke();
-  // ονόματα κατηγοριών: στην περιφέρεια, πάνω στο κομμάτι που πιάνει η κάθε μία· όσες δεν φτάνουν ως εκεί, μέσα
-  if (lt > .5) { ctx.globalAlpha = Math.min(1, (lt - .5) * 3);
+  // κατηγορίες: έντονο όνομα στην περιφέρεια (στο κομμάτι τους) + ταμπέλα μέσα στην περιοχή τους
+  if (lt > .5) { const A = Math.min(1, (lt - .5) * 3);
     for (const c of VZ.cells) { if (!c.cat) continue;
-      const txt = `${c.label.toUpperCase()} · ${c.n}`, rad = R + 24;
-      if (c.span) { let fs = 19, w; for (; fs >= 11; fs--) { ctx.font = `800 ${fs}px Inter, sans-serif`; w = [...txt].reduce((a, ch) => a + ctx.measureText(ch).width + fs * .12, 0); if (w / rad <= c.span.len * .96) break; }
-        if (fs >= 11) { vArcText(txt, c.span.mid, rad, fs, vMix(c.col, .45)); continue; }
-        const short = `${c.n}`; vArcText(short, c.span.mid, rad, 14, vMix(c.col, .45)); }
-      const ctr = vCtr(c.cur); ctx.font = `800 15px Inter, sans-serif`; const w2 = ctx.measureText(txt).width + 18;
-      ctx.fillStyle = 'rgba(14,6,10,.82)'; ctx.beginPath(); ctx.roundRect(ctr[0] - w2 / 2, ctr[1] - 13, w2, 26, 13); ctx.fill(); ctx.strokeStyle = vMix(c.col, .3); ctx.lineWidth = 1.5; ctx.stroke();
-      ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, ctr[0], ctr[1] + 1);
+      if (c.span) { const txt = `${vUp(c.label)} · ${c.n}`, rad = R + 28; let fs = 22;
+        for (; fs >= 12; fs--) { ctx.font = `800 ${fs}px Inter, sans-serif`; const w = [...txt].reduce((a, ch) => a + ctx.measureText(ch).width + fs * .12, 0); if (w / rad <= c.span.len * .94) break; }
+        ctx.globalAlpha = A; if (fs >= 12) { vArcText(txt, c.span.mid, rad, fs, vMix(c.col, .45)); continue; } }
+      const ctr = vCtr(c.cur), s2 = Math.sqrt(Math.abs(VT.polygonArea(c.cur))); let fs = Math.max(12, Math.min(18, s2 / 9)); ctx.font = `900 ${fs}px Inter, sans-serif`; while (fs > 11 && ctx.measureText(c.label).width + fs * 3 > s2 * 1.2) { fs--; ctx.font = `900 ${fs}px Inter, sans-serif`; }
+      ctx.font = `900 ${fs}px Inter, sans-serif`; const lab = c.label, w1 = ctx.measureText(lab).width; ctx.font = `700 ${fs * .8}px ${MONO}`; const w2 = ctx.measureText(String(c.n)).width;
+      const bw = w1 + w2 + fs * 1.6, bh = fs * 1.7, x = ctr[0] - bw / 2, y = ctr[1] - bh / 2;
+      ctx.globalAlpha = .9 * A; ctx.fillStyle = 'rgba(12,5,9,.78)'; ctx.beginPath(); ctx.roundRect(x, y, bw, bh, bh / 2); ctx.fill();
+      ctx.globalAlpha = A; ctx.strokeStyle = vMix(c.col, .25); ctx.lineWidth = 2; ctx.stroke();
+      ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff'; ctx.font = `900 ${fs}px Inter, sans-serif`; ctx.fillText(lab, x + fs * .7, ctr[1] + 1);
+      ctx.fillStyle = vMix(c.col, .45); ctx.font = `700 ${fs * .8}px ${MONO}`; ctx.fillText(String(c.n), x + fs * .9 + w1, ctr[1] + 1);
     }
-    ctx.globalAlpha = 1; }
+    ctx.globalAlpha = 1; ctx.textAlign = 'center'; }
   const pend = VIEW.c.filter(c => c === VIEW.pending).length;
   if (pend) { ctx.font = `700 14px ${MONO}`; ctx.fillStyle = '#e9e2d8aa'; ctx.textAlign = 'center'; ctx.fillText(`✦ το AI κατατάσσει ${pend} ${pend === 1 ? 'απάντηση' : 'απαντήσεις'}…`, cx, H - 22); }
 }
