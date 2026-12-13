@@ -7,7 +7,7 @@ const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const SESSION = (params.get('s') || C.session).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40);
 const PROJECT = (C.supabaseUrl.match(/https:\/\/([a-z0-9]+)\.supabase\.co/) || [])[1] || '';
-const COLORS = ['#ef3b36', '#7fb6d1', '#ffd166', '#6fd3b5', '#b39ddb', '#f47b6b', '#4e9fc4', '#e8f0f4', '#ff9a5c', '#e85d75', '#9fd1c8', '#c5e1a5'];
+const COLORS = ['#c2365f', '#f1e9dd', '#e8a0b4', '#d9b45a', '#7fb6d1', '#6fd3b5', '#b39ddb', '#ff9a5c', '#8fa3ad', '#9fd1c8', '#c5e1a5', '#f47b6b'];
 let DPR = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight;
 const cv = $('cv'), ctx = cv.getContext('2d');
 
@@ -35,7 +35,7 @@ function rebuildView() {
 const D = () => ({ question: Q() ? Q().text : '', texts: VIEW.texts, order: VIEW.texts.map((_, i) => i), edges: [] });
 const M = () => ({ c: VIEW.c, clusters: VIEW.clusters, xy: VIEW.xy });
 const revealed = () => VIEW.texts.map((_, i) => i);
-const colOf = c => c === VIEW.pending ? '#5f7180' : c === VIEW.other ? '#b4c6d2' : COLORS[c % COLORS.length];
+const colOf = c => c === VIEW.pending ? '#4a4246' : c === VIEW.other ? '#8a8187' : COLORS[c % COLORS.length];
 function groups() {
   const g = new Map();
   VIEW.c.forEach((c, i) => { if (c === VIEW.pending) return; if (!g.has(c)) g.set(c, []); g.get(c).push(i); });
@@ -69,7 +69,7 @@ let mcp = null, sample = null, lastTs = '1970-01-01T00:00:00Z', pollTimer = null
 const esc = s => String(s).replace(/'/g, "''");
 function parseSql(res) {
   const texts = [];
-  if (res && typeof res.payload === 'object' && res.payload !== null) { const p = res.payload; if (Array.isArray(p)) return p; if (p.result) return p.result; texts.push(JSON.stringify(p)); }
+  if (res && typeof res.payload === 'object' && res.payload !== null) { const p = res.payload; if (Array.isArray(p)) return p; if (Array.isArray(p.result)) return p.result; if (typeof p.result === 'string') texts.push(p.result); texts.push(JSON.stringify(p)); }
   if (typeof res.payload === 'string') texts.push(res.payload);
   (res.content || []).forEach(b => b.type === 'text' && texts.push(b.text));
   for (const t of texts) {
@@ -233,7 +233,7 @@ function renderAdmin() {
 }
 function stepQ(d) { const i = C.questions.findIndex(q => q.id === ST.qid), n = i < 0 ? 0 : Math.max(0, Math.min(C.questions.length - 1, i + d)); writeQuestion(C.questions[n].id).catch(handleMcpError); }
 function setViz(v) {
-  S.viz = v; document.querySelectorAll('[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  S.viz = v; document.body.dataset.viz = v; document.querySelectorAll('[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === v));
   const gl = v === 'sphere'; cv.style.display = gl ? 'none' : 'block'; $('gl').style.display = gl ? 'block' : 'none';
   if (gl) { initGL(); glDirty = true; } RV.key = '';
 }
@@ -278,7 +278,7 @@ const dust = Array.from({ length: 260 }, () => ({ x: Math.random(), y: Math.rand
 const ease = t => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
 function drawBg(now, dark) {
   const g = ctx.createRadialGradient(W * .5, H * .45, 0, W * .5, H * .45, Math.max(W, H) * .75);
-  g.addColorStop(0, dark ? '#101c27' : '#14283a'); g.addColorStop(1, '#060b10'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  g.addColorStop(0, dark ? '#1c1418' : '#22161b'); g.addColorStop(1, '#070506'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   for (const d of dust) { ctx.globalAlpha = d.a * (.6 + .4 * Math.sin(now / 1300 + d.p)); ctx.fillStyle = '#cfe3ee'; ctx.beginPath(); ctx.arc(d.x * W, d.y * H, d.r, 0, 6.283); ctx.fill(); }
   ctx.globalAlpha = 1;
 }
@@ -289,8 +289,8 @@ function textPoints(lines, gap) {
   g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
   const pts = [];
   lines.forEach(([txt, maxSize, font, yf]) => {
-    let fs = maxSize; g.font = `${font} ${fs}px 'Fira Sans Extra Condensed', sans-serif`;
-    while (g.measureText(txt).width > W * .86 && fs > 20) { fs -= 4; g.font = `${font} ${fs}px 'Fira Sans Extra Condensed', sans-serif`; }
+    let fs = maxSize; g.font = `${font} ${fs}px Inter, sans-serif`;
+    while (g.measureText(txt).width > W * .8 && fs > 20) { fs -= 4; g.font = `${font} ${fs}px Inter, sans-serif`; }
     g.fillText(txt, W / 2, H * yf);
   });
   const img = g.getImageData(0, 0, W, H).data;
@@ -310,7 +310,7 @@ function drawReveal(now) {
     RV.phase = want;
     if (want >= 0) {
       const g = gs[want], col = colOf(g.c);
-      const lines = [[`#${want + 1}`, 80, '800', .3], [g.label, 160, '800', .5], [`${g.ids.length} ${g.ids.length === 1 ? 'απάντηση' : 'απαντήσεις'}`, 56, '600', .7]];
+      const lines = [[`#${want + 1}`, 80, '900', .3], [g.label, 150, '900', .5], [`${g.ids.length} ${g.ids.length === 1 ? 'απάντηση' : 'απαντήσεις'}`, 56, '600', .7]];
       let gap = 3, pts = textPoints(lines, gap); while (pts.length > N && gap < 12) { gap++; pts = textPoints(lines, gap); } RV.gap = gap;
       for (let k = pts.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [pts[k], pts[j]] = [pts[j], pts[k]]; }
       RV.parts.forEach((p, k) => { if (k < pts.length) { p.tx = pts[k][0]; p.ty = pts[k][1]; p.col = Math.random() < .12 ? '#ffffff' : col; p.free = false; } else { p.tx = Math.random() * W; p.ty = Math.random() * H; p.col = '#cfe3ee'; p.free = true; } });
@@ -324,8 +324,8 @@ function drawReveal(now) {
     const sz = p.free ? 2 : (RV.gap || 4) * .8; ctx.fillStyle = p.col; ctx.globalAlpha = p.free ? .35 : .9; ctx.fillRect(p.x - sz / 2, p.y - sz / 2, sz, sz);
   }
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
-  if (!gs.length) { ctx.font = "800 40px 'Fira Sans Extra Condensed'"; ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText('Περιμένουμε τις πρώτες απαντήσεις…', W / 2, H / 2); }
-  ctx.font = "800 16px 'Fira Sans Extra Condensed'"; ctx.fillStyle = '#ffffff99'; ctx.textAlign = 'center'; ctx.fillText('Τα 3 θέματα που μάζεψαν τις περισσότερες απαντήσεις', W / 2, H - 30);
+  if (!gs.length) { ctx.font = "800 40px Inter"; ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText('Περιμένουμε τις πρώτες απαντήσεις…', W / 2, H / 2); }
+  ctx.font = "800 16px Inter"; ctx.fillStyle = '#ffffff99'; ctx.textAlign = 'center'; ctx.fillText('Τα 3 θέματα που μάζεψαν τις περισσότερες απαντήσεις', W / 2, H - 30);
 }
 
 /* ---------- Χιόνι (πάνω από όλες τις προβολές) ---------- */
@@ -366,7 +366,7 @@ function makeSlots(T) {
 function drawTree(now) {
   const T = treeGeom(), key = W + 'x' + H; if (key !== treeKey) { treeSlots = makeSlots(T); treeKey = key; }
   // νυχτερινός ουρανός
-  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0a1622'); g.addColorStop(.7, '#0f2233'); g.addColorStop(1, '#1b3347'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0c090b'); g.addColorStop(.7, '#181114'); g.addColorStop(1, '#2a1c22'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   for (const d of dust) { ctx.globalAlpha = d.a * (.6 + .4 * Math.sin(now / 1300 + d.p)); ctx.fillStyle = '#e8f0f4'; ctx.beginPath(); ctx.arc(d.x * W, d.y * H * .7, d.r, 0, 6.283); ctx.fill(); } ctx.globalAlpha = 1;
   // χιονισμένο έδαφος
   ctx.fillStyle = '#dfe9ef'; ctx.beginPath(); ctx.moveTo(0, H); ctx.lineTo(0, T.base + 18); ctx.quadraticCurveTo(W * .25, T.base - 4, W * .5, T.base + 8); ctx.quadraticCurveTo(W * .75, T.base + 20, W, T.base + 4); ctx.lineTo(W, H); ctx.fill();
@@ -409,7 +409,7 @@ function drawTree(now) {
   ctx.beginPath(); for (let k = 0; k < 10; k++) { const r = k % 2 ? sr * .45 : sr, a = -Math.PI / 2 + k * Math.PI / 5; ctx.lineTo(sx + Math.cos(a) * r, sy + Math.sin(a) * r); } ctx.closePath();
   ctx.fillStyle = lit ? '#ffd166' : '#5b5136'; ctx.fill(); ctx.strokeStyle = lit ? '#fff3c4' : '#8a7a4a'; ctx.lineWidth = 2; ctx.stroke();
   // στόχος
-  ctx.font = "800 18px 'Fira Sans Extra Condensed', sans-serif"; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = "800 18px Inter, sans-serif"; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   const msg = lit ? '⭐ Το αστέρι άναψε! Ευχαριστούμε!' : `⭐ Ακόμα ${STAR_GOAL - S.k} απαντήσεις για να ανάψει το αστέρι`;
   const mw = ctx.measureText(msg).width + 24; ctx.fillStyle = lit ? '#ffd166' : '#0b1620e6'; ctx.beginPath(); ctx.roundRect(sx - mw / 2, T.base + 30, mw, 30, 3); ctx.fill();
   ctx.fillStyle = lit ? '#16232c' : '#fff'; ctx.fillText(msg, sx, T.base + 46);
@@ -429,8 +429,8 @@ function glowTex() {
   g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c);
 }
 function textSprite(txt, col) {
-  const c = document.createElement('canvas'), g = c.getContext('2d'), fs = 46; g.font = `800 ${fs}px 'Fira Sans Extra Condensed', sans-serif`;
-  const w = Math.ceil(g.measureText(txt).width) + 40; c.width = w; c.height = fs + 26; g.font = `800 ${fs}px 'Fira Sans Extra Condensed', sans-serif`;
+  const c = document.createElement('canvas'), g = c.getContext('2d'), fs = 46; g.font = `800 ${fs}px Inter, sans-serif`;
+  const w = Math.ceil(g.measureText(txt).width) + 40; c.width = w; c.height = fs + 26; g.font = `800 ${fs}px Inter, sans-serif`;
   g.fillStyle = 'rgba(11,22,32,.88)'; g.strokeStyle = col; g.lineWidth = 4; g.beginPath(); g.roundRect(2, 2, w - 4, c.height - 4, 8); g.fill(); g.stroke();
   g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.fillText(txt, 20, c.height / 2 + 2);
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }));
@@ -439,7 +439,7 @@ function textSprite(txt, col) {
 function initGL() {
   if (G.r) return;
   G.r = new THREE.WebGLRenderer({ canvas: $('gl'), antialias: true }); G.r.setPixelRatio(DPR); G.r.setSize(W, H, false);
-  G.scene = new THREE.Scene(); G.scene.background = new THREE.Color('#070d13');
+  G.scene = new THREE.Scene(); G.scene.background = new THREE.Color('#0b0809');
   G.cam = new THREE.PerspectiveCamera(42, W / H, .1, 100); G.cam.position.set(0, 0, 3.6);
   G.globe = new THREE.Group(); G.globe.rotation.x = .28; G.scene.add(G.globe); G.tex = glowTex();
   G.globe.add(new THREE.LineSegments(new THREE.WireframeGeometry(new THREE.IcosahedronGeometry(1, 4)), new THREE.LineBasicMaterial({ color: 0x7fb6d1, transparent: true, opacity: .07 })));
@@ -482,14 +482,14 @@ function buildGL() {
   const last = rv[rv.length - 1]; if (last != null && S.born.has(S.q + last)) { const p = pos[last].p; G.target = Math.atan2(-p.x, p.z); G.ring = { p, t0: S.born.get(S.q + last) }; }
   // χιονόμπαλα: γυάλινος θόλος, βάση και χιόνι μέσα
   if (S.xmas && !G.xmasBuilt) {
-    G.xmas = new THREE.Group(); G.scene.add(G.xmas);
+    if (G.xmas) G.scene.remove(G.xmas); G.xmas = new THREE.Group(); G.scene.add(G.xmas);
     G.xmas.add(new THREE.Mesh(new THREE.SphereGeometry(1.55, 64, 64), new THREE.MeshBasicMaterial({ color: 0xbfe3ff, transparent: true, opacity: .06, depthWrite: false })));
     const rim = new THREE.Mesh(new THREE.TorusGeometry(1.53, .012, 8, 120), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .25 })); rim.rotation.x = Math.PI / 2 * .1; G.xmas.add(rim);
     const shine = new THREE.Sprite(new THREE.SpriteMaterial({ map: G.tex, color: 0xffffff, transparent: true, opacity: .25, blending: THREE.AdditiveBlending, depthWrite: false })); shine.position.set(-.7, .8, 1.3); shine.scale.set(.7, .7, 1); G.xmas.add(shine);
-    const bc = document.createElement('canvas'); bc.width = 1024; bc.height = 160; const bg = bc.getContext('2d'); const bgr = bg.createLinearGradient(0, 0, 0, 160); bgr.addColorStop(0, '#ef3b36'); bgr.addColorStop(1, '#8e1b18'); bg.fillStyle = bgr; bg.fillRect(0, 0, 1024, 160);
-    bg.fillStyle = '#fff'; bg.font = "400 64px 'Russo One', sans-serif"; bg.textAlign = 'center'; bg.textBaseline = 'middle'; bg.fillText('LARISSA DEVS · XMAS', 512, 84);
-    const base = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.45, .42, 64, 1, true), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(bc), side: THREE.DoubleSide })); base.position.y = -1.62; G.xmas.add(base);
-    const cap = new THREE.Mesh(new THREE.CircleGeometry(1.25, 64), new THREE.MeshBasicMaterial({ color: 0x8e1b18 })); cap.rotation.x = -Math.PI / 2; cap.position.y = -1.41; G.xmas.add(cap);
+    const bc = document.createElement('canvas'); bc.width = 3072; bc.height = 160; const bg = bc.getContext('2d'); const bgr = bg.createLinearGradient(0, 0, 0, 160); bgr.addColorStop(0, '#7a1d3c'); bgr.addColorStop(1, '#3d0e1e'); bg.fillStyle = bgr; bg.fillRect(0, 0, 3072, 160);
+    bg.fillStyle = '#fff'; bg.font = "700 70px 'JetBrains Mono', monospace"; bg.textAlign = 'center'; bg.textBaseline = 'middle'; for (let k = 0; k < 3; k++) bg.fillText('larissa-devs ✦ xmas', 512 + k * 1024, 84);
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.45, .42, 64, 1, true), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(bc), side: THREE.DoubleSide })); base.position.y = -1.62; base.rotation.y = Math.PI; G.xmas.add(base);
+    const cap = new THREE.Mesh(new THREE.CircleGeometry(1.25, 64), new THREE.MeshBasicMaterial({ color: 0x3d0e1e })); cap.rotation.x = -Math.PI / 2; cap.position.y = -1.41; G.xmas.add(cap);
     const sv = [], n = 900; for (let k = 0; k < n; k++) { let v; do { v = new THREE.Vector3(Math.random() * 2 - 1, Math.random() * 2 - 1, Math.random() * 2 - 1); } while (v.length() > 1); v.multiplyScalar(1.45); sv.push(v.x, v.y, v.z); }
     G.snowGeo = new THREE.BufferGeometry(); G.snowGeo.setAttribute('position', new THREE.Float32BufferAttribute(sv, 3));
     G.xmas.add(new THREE.Points(G.snowGeo, new THREE.PointsMaterial({ color: 0xffffff, size: .022, transparent: true, opacity: .85, depthWrite: false })));
@@ -518,7 +518,7 @@ function renderGL(now) {
 /* ---------- Εκκίνηση ---------- */
 (async function boot() {
   $('title').textContent = C.title; $('sub').textContent = C.subtitle || '';
-  initQR(); resize(); setQuestion(null); requestAnimationFrame(frame);
+  initQR(); resize(); try { document.fonts.load("900 100px Inter").then(() => { RV.key = ''; }); document.fonts.load("700 70px 'JetBrains Mono'").then(() => { if (G.r) { G.xmasBuilt = null; glDirty = true; } }); } catch (e) {} setQuestion(null); requestAnimationFrame(frame);
   if (window.claude && typeof window.claude.use === 'function') {
     status('data', 'busy', 'Σύνδεση με claude.ai…');
     const [m, smp] = await Promise.all([claude.use('mcp').catch(() => null), claude.use('sample').catch(() => null)]);
