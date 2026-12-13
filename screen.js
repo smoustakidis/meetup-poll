@@ -13,7 +13,7 @@ const cv = $('cv'), ctx = cv.getContext('2d');
 
 /* ---------- Κατάσταση ---------- */
 const ST = { qid: null, answers: [], ids: new Set(), hidden: new Set(), cats: new Map(), extra: {}, mode: 'boot', admin: false, claude: false };
-const S = { xmas: true, viz: 'tree', q: '', k: 0, born: new Map() };
+const S = { xmas: true, viz: 'atlas', q: '', k: 0, born: new Map() };
 const Q = () => C.questions.find(q => q.id === ST.qid) || null;
 function names(qid) { const q = C.questions.find(x => x.id === qid); return q ? q.categories.map(c => c[0]).concat(ST.extra[qid] || []) : []; }
 let VIEW = { texts: [], ids: [], c: [], clusters: [], xy: [], other: 0, pending: 1 };
@@ -55,14 +55,14 @@ function addAnswers(rows, live) {
 }
 function setQuestion(qid) {
   if (qid === ST.qid) return;
-  ST.qid = qid; S.born.clear(); RV.key = '';
+  ST.qid = qid; S.born.clear(); RV.key = ''; AT.nodes.clear(); AT.hubs.clear(); AT.key = '';
   $('start').style.display = qid ? 'none' : 'grid';
   const q = Q(), idx = C.questions.findIndex(x => x.id === qid);
   if (q) { $('qNum').textContent = `${idx + 1}/${C.questions.length}`; $('qText').textContent = q.text; $('qBox').classList.remove('swap'); void $('qBox').offsetWidth; $('qBox').classList.add('swap'); }
   document.querySelectorAll('#qBtns button').forEach(b => b.classList.toggle('on', b.dataset.q === qid));
   rebuildView(); rebuildTicker(); scheduleClassify(100);
 }
-function setHidden(list) { let ch = false; for (const id of list) if (!ST.hidden.has(id)) { ST.hidden.add(id); ch = true; } if (ch) { S.born.clear(); rebuildView(); rebuildTicker(); } }
+function setHidden(list) { let ch = false; for (const id of list) if (!ST.hidden.has(id)) { ST.hidden.add(id); ch = true; } if (ch) { S.born.clear(); AT.nodes.clear(); AT.key = ''; rebuildView(); rebuildTicker(); } }
 
 /* ---------- Πηγή δεδομένων 1: claude.ai + Supabase connector ---------- */
 let mcp = null, sample = null, lastTs = '1970-01-01T00:00:00Z', pollTimer = null, pollFails = 0;
@@ -243,7 +243,7 @@ $('bSnow').onclick = () => { S.xmas = !S.xmas; $('bSnow').classList.toggle('on',
 $('bFull').onclick = () => { try { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}); } catch (e) {} };
 addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT') return;
-  if (e.key === '1') setViz('sphere'); if (e.key === '2') setViz('tree'); if (e.key === '3') setViz('reveal');
+  if (e.key === '1') setViz('atlas'); if (e.key === '2') setViz('tree'); if (e.key === '3') setViz('sphere'); if (e.key === '4') setViz('reveal');
   if (e.key === 's' || e.key === 'S') $('bSnow').click(); if (e.key === 'f' || e.key === 'F') $('bFull').click();
   if (!ST.admin) return; if (e.key === 'ArrowRight' || e.key === 'PageDown') stepQ(1); if (e.key === 'ArrowLeft' || e.key === 'PageUp') stepQ(-1);
 });
@@ -253,7 +253,7 @@ function resize() { W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.heig
 addEventListener('resize', resize);
 function frame(now) {
   if (S.viz === 'sphere') { if (!G.r) initGL(); renderGL(now); $('gl').style.display = 'block'; cv.style.display = 'none'; }
-  else { $('gl').style.display = 'none'; cv.style.display = 'block'; ctx.setTransform(DPR, 0, 0, DPR, 0, 0); (S.viz === 'reveal' ? drawReveal : drawTree)(now); }
+  else { $('gl').style.display = 'none'; cv.style.display = 'block'; ctx.setTransform(DPR, 0, 0, DPR, 0, 0); (S.viz === 'reveal' ? drawReveal : S.viz === 'tree' ? drawTree : drawAtlas)(now); }
   drawSnow(now);
   requestAnimationFrame(frame);
 }
@@ -272,6 +272,184 @@ function startDemo() {
   if (params.get('sim') === '1') setTimeout(() => btn.click(), 1200);
 }
 
+
+/* ===== Ταυτότητα larissa-devs: λογότυπο & αυτοκόλλητα (SVG) ===== */
+const BR = { m: '#7a1d3c', m2: '#a3294f', cr: '#f1e9dd', ink: '#1d1a1b', pk: '#d98aa5' };
+const MONO = "'JetBrains Mono', monospace", HEAVY = "Inter, sans-serif";
+const star4 = (x, y, s, f = BR.m) => `<path d="M${x} ${y - s}Q${x} ${y} ${x + s} ${y}Q${x} ${y} ${x} ${y + s}Q${x} ${y} ${x - s} ${y}Q${x} ${y} ${x} ${y - s}Z" fill="${f}"/>`;
+const spill = (x, y, w, h, txt, bg, fg, font, fs, fw = 700) => `<rect x="${x - w / 2}" y="${y}" width="${w}" height="${h}" rx="${h / 2.4}" fill="${bg}"/><text x="${x}" y="${y + h * .7}" text-anchor="middle" font-family="${font}" font-weight="${fw}" font-size="${fs}" fill="${fg}">${txt}</text>`;
+const CHEV = (f) => `<g fill="${f}"><polygon points="148,60 148,88 102,106 148,124 148,152 64,116 64,96"/><polygon points="214,32 266,32 210,180 158,180"/><polygon points="272,60 356,96 356,116 272,152 272,124 318,106 272,88"/></g>`;
+
+const STICKERS = {
+  logo: `<svg viewBox="0 0 420 330"><g transform="translate(0,0)"><g transform="translate(6,5)">${CHEV(BR.cr)}</g>${CHEV(BR.m)}</g>
+    <text x="210" y="250" text-anchor="middle" font-family="${MONO}" font-weight="700" font-size="50" fill="${BR.cr}">larissa-devs</text>
+    ${spill(210, 268, 300, 44, 'MEETUPS · ΛΑΡΙΣΑ', BR.m, BR.cr, HEAVY, 21, 900)}${star4(392, 40, 13, BR.cr)}${star4(40, 276, 10, BR.cr)}</svg>`,
+  freddo: `<svg viewBox="0 0 200 240"><line x1="128" y1="14" x2="104" y2="58" stroke="${BR.ink}" stroke-width="10" stroke-linecap="round"/>
+    <path d="M40 60h120l-13 132H53z" fill="${BR.cr}"/><path d="M44 92h112l-9 100H53z" fill="${BR.m}"/>
+    <rect x="30" y="48" width="140" height="18" rx="5" fill="${BR.ink}"/>
+    <text x="100" y="125" text-anchor="middle" font-family="${HEAVY}" font-weight="900" font-size="22" fill="${BR.cr}">FREDDO</text>
+    <text x="100" y="149" text-anchor="middle" font-family="${HEAVY}" font-weight="900" font-size="22" fill="${BR.cr}">DRIVEN</text>
+    <text x="100" y="167" text-anchor="middle" font-family="${HEAVY}" font-weight="700" font-size="14" fill="${BR.cr}">dev</text>
+    <rect x="66" y="170" width="15" height="15" rx="3" fill="${BR.pk}" opacity=".85"/><rect x="118" y="173" width="15" height="15" rx="3" fill="${BR.pk}" opacity=".85"/>
+    ${spill(100, 200, 124, 26, 'larissa-devs', BR.ink, BR.cr, MONO, 14)}${star4(22, 110, 9)}${star4(180, 176, 8)}</svg>`,
+  tsipouro: `<svg viewBox="0 0 220 250"><defs><clipPath id="fl"><circle cx="88" cy="112" r="44"/></clipPath></defs>
+    <rect x="76" y="18" width="24" height="54" fill="${BR.cr}" stroke="${BR.ink}" stroke-width="6"/><rect x="72" y="12" width="32" height="10" rx="2" fill="${BR.ink}"/>
+    <circle cx="88" cy="112" r="44" fill="${BR.cr}"/><g clip-path="url(#fl)"><rect x="40" y="104" width="100" height="22" fill="${BR.m}"/><rect x="40" y="126" width="100" height="40" fill="#c9ccd4"/></g>
+    <circle cx="88" cy="112" r="44" fill="none" stroke="${BR.ink}" stroke-width="6"/>
+    <path d="M142 112h34l-4 46h-26z" fill="${BR.cr}" stroke="${BR.ink}" stroke-width="5"/><path d="M144 136h30l-2 20h-26z" fill="#c9ccd4"/>
+    <text x="110" y="186" text-anchor="middle" font-family="${HEAVY}" font-weight="900" font-size="22" fill="${BR.ink}">CODE REVIEW</text>
+    ${spill(110, 193, 150, 26, '&amp; ΤΣΙΠΟΥΡΟ', BR.m, BR.cr, HEAVY, 15, 900)}
+    <text x="110" y="236" text-anchor="middle" font-family="${HEAVY}" font-weight="600" font-size="13" fill="${BR.ink}">LGTM μετά το 3ο</text>${star4(30, 52, 9)}${star4(192, 70, 8)}</svg>`,
+  bug: `<svg viewBox="0 0 200 220"><g stroke="${BR.ink}" stroke-width="5" stroke-linecap="round"><line x1="82" y1="40" x2="68" y2="16"/><line x1="118" y1="40" x2="132" y2="16"/>
+    <line x1="50" y1="96" x2="30" y2="88"/><line x1="150" y1="96" x2="170" y2="88"/><line x1="52" y1="122" x2="30" y2="128"/><line x1="148" y1="122" x2="170" y2="128"/></g>
+    <circle cx="68" cy="14" r="6" fill="${BR.ink}"/><circle cx="132" cy="14" r="6" fill="${BR.ink}"/>
+    <ellipse cx="100" cy="104" rx="52" ry="54" fill="${BR.m}"/><path d="M58 70a46 30 0 0 1 84 0" fill="${BR.ink}"/>
+    <line x1="100" y1="66" x2="100" y2="156" stroke="${BR.ink}" stroke-width="4"/>
+    <circle cx="84" cy="58" r="5" fill="${BR.cr}"/><circle cx="116" cy="58" r="5" fill="${BR.cr}"/>
+    <circle cx="76" cy="100" r="7" fill="#4a1023"/><circle cx="124" cy="96" r="8" fill="#4a1023"/><circle cx="82" cy="132" r="6" fill="#4a1023"/><circle cx="122" cy="130" r="7" fill="#4a1023"/>
+    <text x="100" y="182" text-anchor="middle" font-family="${HEAVY}" font-weight="900" font-size="19" fill="${BR.ink}">NOT A BUG,</text>
+    ${spill(100, 190, 176, 26, "IT'S A FEATURE", BR.m, BR.cr, HEAVY, 15, 900)}${star4(24, 50, 9)}${star4(178, 46, 8)}</svg>`,
+  summit: `<svg viewBox="0 0 240 200"><path d="M0 150L40 112L62 126L100 70L118 86L132 46L150 70L170 60L204 118L240 104V170H0z" fill="${BR.ink}"/>
+    <path d="M132 46L122 74L132 66L138 78L150 70z" fill="${BR.cr}"/><path d="M100 70L92 86L102 80L110 90L118 86z" fill="${BR.cr}"/>
+    <line x1="132" y1="46" x2="132" y2="8" stroke="${BR.ink}" stroke-width="3"/><path d="M132 8h64l-6 9 6 9h-64z" fill="${BR.m}"/>
+    <text x="161" y="22" text-anchor="middle" font-family="${MONO}" font-weight="700" font-size="12" fill="${BR.cr}">olympus</text>
+    ${spill(120, 158, 214, 30, 'git push to summit', BR.m, BR.cr, MONO, 16)}${star4(30, 40, 9)}${star4(214, 50, 8)}</svg>`,
+  term: `<svg viewBox="0 0 220 180"><rect x="6" y="6" width="208" height="168" rx="14" fill="${BR.ink}"/><rect x="6" y="6" width="30" height="168" rx="14" fill="${BR.m}"/><rect x="22" y="6" width="14" height="168" fill="${BR.m}"/>
+    <text transform="translate(26 168) rotate(-90)" font-family="${MONO}" font-weight="700" font-size="12" fill="${BR.cr}">larissa-devs</text>
+    <g font-family="${MONO}" font-weight="700" font-size="15" fill="${BR.cr}"><text x="50" y="58">$ cd larissa</text><text x="50" y="86">$ npm run meetup</text>
+    <text x="50" y="114" fill="${BR.pk}">✓ ready</text><text x="50" y="142">$ <tspan fill="${BR.pk}">▮</tspan></text></g></svg>`,
+};
+
+function placeStickers() {
+  const host = document.getElementById('stickers'); if (!host) return;
+  const spots = [['freddo', 4, 8, -10, 13], ['tsipouro', 84, 6, 8, 14], ['bug', 3, 62, 9, 11], ['summit', 80, 66, -6, 16], ['term', 62, 82, 5, 13]];
+  const back = svg => svg.replace(/<svg viewBox="0 0 (\d+) (\d+)">/, (m, w, h) => `<svg viewBox="-10 -10 ${+w + 20} ${+h + 20}"><rect x="-10" y="-10" width="${+w + 20}" height="${+h + 20}" rx="30" fill="#fbf8f3"/>`);
+  host.innerHTML = spots.map(([k, x, y, r, w], i) => `<div class="stk" style="left:${x}vw;top:${y}vh;width:${w}vw;--r:${r}deg;animation-delay:${-i * 1.7}s">${back(STICKERS[k])}</div>`).join('');
+  document.querySelectorAll('[data-logo]').forEach(el => el.innerHTML = STICKERS.logo);
+}
+
+/* Όλυμπος στο βάθος (canvas) */
+function drawMountains(baseY, now) {
+  const pts = [[0, .5], [.06, .34], [.12, .4], [.19, .1], [.25, .3], [.31, .24], [.37, .42], [.46, .3], [.54, .36], [.62, .26], [.68, .38], [.76, .2], [.81, .14], [.88, .34], [.94, .28], [1, .45]];
+  const h = Math.min(260, H * .3), top = baseY - h;
+  ctx.fillStyle = '#3a2d33'; ctx.beginPath(); ctx.moveTo(0, baseY + 20);
+  pts.forEach(([x, y]) => ctx.lineTo(x * W, top + y * h)); ctx.lineTo(W, baseY + 20); ctx.fill();
+  ctx.fillStyle = '#e9e2d8';
+  pts.forEach(([x, y], i) => { if (y > .32 || i === 0 || i === pts.length - 1) return; const px = x * W, py = top + y * h, s = 26 + (0.32 - y) * 120;
+    ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px - s * .7, py + s * .55); ctx.lineTo(px - s * .25, py + s * .4); ctx.lineTo(px, py + s * .6); ctx.lineTo(px + s * .3, py + s * .42); ctx.lineTo(px + s * .6, py + s * .5); ctx.closePath(); ctx.fill(); });
+  const [fx, fy] = [.19 * W, top + .1 * h]; ctx.strokeStyle = '#e9e2d8'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(fx, fy); ctx.lineTo(fx, fy - 38); ctx.stroke();
+  const wave = Math.sin(now / 500) * 2; ctx.fillStyle = BR.m; ctx.beginPath(); ctx.moveTo(fx, fy - 38); ctx.lineTo(fx + 66, fy - 38 + wave); ctx.lineTo(fx + 60, fy - 29); ctx.lineTo(fx + 66, fy - 20 + wave); ctx.lineTo(fx, fy - 20); ctx.fill();
+  ctx.font = `700 12px ${MONO}`; ctx.fillStyle = BR.cr; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText('olympus', fx + 6, fy - 29);
+}
+
+/* ===== Γαλαξίας (Atlas): κάθε κατηγορία ένα αστρικό σμήνος, κάθε απάντηση ένα αστέρι ===== */
+const AT = { hubs: new Map(), nodes: new Map(), key: '', dust: new Map(), fib: new Map(), cam: 1 };
+function atRand(seed) { let s = seed % 2147483647 || 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
+function atLayout() {
+  const gs = groups(), cx = W * .47, cy = H * .54, R = Math.min(W * .34, H * .32);
+  const size = g => 46 + 26 * Math.sqrt(g.ids.length);
+  const pos = gs.map((g, k) => {
+    if (k === 0) return { c: g.c, x: cx, y: cy, r: size(g) };
+    const ring = k <= 6 ? 1 : 1.55, n = k <= 6 ? Math.min(6, gs.length - 1) : Math.max(1, gs.length - 7), j = k <= 6 ? k - 1 : k - 7;
+    const a = -Math.PI / 2 + (j + (ring > 1 ? .5 : 0)) / n * Math.PI * 2;
+    return { c: g.c, x: cx + Math.cos(a) * R * ring * 1.18, y: cy + Math.sin(a) * R * ring * .82, r: size(g) };
+  });
+  for (let it = 0; it < 120; it++) {                         // απωθήσεις ώστε να μη πατάνε τα σμήνη
+    for (let i = 0; i < pos.length; i++) for (let j = i + 1; j < pos.length; j++) {
+      const a = pos[i], b = pos[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, need = (a.r + b.r) * 1.25;
+      if (d < need) { const f = (need - d) / d * .5; if (i) { a.x -= dx * f; a.y -= dy * f; } b.x += dx * f; b.y += dy * f; }
+    }
+    pos.forEach((p, i) => { if (i) { p.x += (cx - p.x) * .01; p.y += (cy - p.y) * .01; } p.x = Math.max(p.r + 40, Math.min(W - 330 - p.r * .5, p.x)); p.y = Math.max(p.r + 190, Math.min(H - p.r - 60, p.y)); });
+  }
+  const seen = new Set();
+  pos.forEach(p => { seen.add(p.c); const h = AT.hubs.get(p.c); if (h) { h.tx = p.x; h.ty = p.y; h.r = p.r; } else AT.hubs.set(p.c, { x: p.x, y: p.y, tx: p.x, ty: p.y, r: p.r, born: performance.now() }); });
+  for (const c of [...AT.hubs.keys()]) if (!seen.has(c)) AT.hubs.delete(c);
+  // θέσεις αστεριών: σπείρα γύρω από το κέντρο του σμήνους
+  for (const g of gs) { const h = AT.hubs.get(g.c); g.ids.forEach((i, k) => { const rr = 30 + 19 * Math.sqrt(k + 1), a = k * 2.39996 + g.c; let n = AT.nodes.get(i);
+    if (!n) { n = { x: W / 2, y: H + 40, born: S.born.get(S.q + i) ?? -1e9 }; AT.nodes.set(i, n); } n.c = g.c; n.dx = Math.cos(a) * rr; n.dy = Math.sin(a) * rr * .9; }); }
+  // απαντήσεις που κατατάσσονται: αιωρούνται κάτω, στη μέση
+  const pend = VIEW.c.map((c, i) => c === VIEW.pending ? i : -1).filter(i => i >= 0);
+  pend.forEach((i, k) => { let n = AT.nodes.get(i); if (!n) { n = { x: W / 2, y: H + 40, born: S.born.get(S.q + i) ?? -1e9 }; AT.nodes.set(i, n); } n.c = -1; n.dx = (k - (pend.length - 1) / 2) * 22; n.dy = 0; });
+  for (const i of [...AT.nodes.keys()]) if (i >= VIEW.texts.length) AT.nodes.delete(i);
+}
+function atDust(c, n) {
+  let d = AT.dust.get(c); const want = Math.min(520, 80 + n * 40);
+  if (!d || d.length !== want) { const rnd = atRand(c * 977 + 13); d = Array.from({ length: want }, () => { const a = rnd() * 6.283, u = rnd(), rr = Math.pow(u, .6) * 1.5; return { a, rr, w: (rnd() - .5) * .00012, s: rnd() * 1.6 + .5, al: rnd() * .8 + .2 }; }); AT.dust.set(c, d); }
+  let f = AT.fib.get(c); const wantF = Math.min(90, 12 + n * 7);
+  if (!f || f.length !== wantF) { const rnd = atRand(c * 313 + 5); f = Array.from({ length: wantF }, () => ({ a: rnd() * 6.283, l: .5 + rnd() * 1.3, bend: (rnd() - .5) * .6 })); AT.fib.set(c, f); }
+  return [d, f];
+}
+let atBg = null, atBgKey = '';
+function atBackground() {
+  const k = W + 'x' + H; if (atBgKey === k) return; atBgKey = k;
+  atBg = document.createElement('canvas'); atBg.width = W; atBg.height = H; const g = atBg.getContext('2d');
+  const gr = g.createRadialGradient(W * .47, H * .55, 0, W * .47, H * .55, Math.max(W, H) * .8); gr.addColorStop(0, '#160f13'); gr.addColorStop(1, '#030203'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  const rnd = atRand(99); for (let k2 = 0; k2 < 900; k2++) { g.globalAlpha = rnd() * .5 + .05; g.fillStyle = rnd() < .1 ? '#e8a0b4' : '#e9e2d8'; g.fillRect(rnd() * W, rnd() * H, rnd() < .95 ? 1 : 2, rnd() < .95 ? 1 : 2); }
+}
+function drawAtlas(now) {
+  atBackground(); ctx.drawImage(atBg, 0, 0, W, H);
+  const key = W + 'x' + H + '|' + S.q + '|' + VIEW.c.join(',');
+  if (key !== AT.key) { AT.key = key; atLayout(); }
+  const hubs = [...AT.hubs.entries()], gsz = new Map(groups().map(g => [g.c, g.ids.length]));
+  for (const [, h] of hubs) { h.x += (h.tx - h.x) * .06; h.y += (h.ty - h.y) * .06; }
+  ctx.globalCompositeOperation = 'lighter';
+  // γέφυρες ανάμεσα στα σμήνη
+  for (let i = 0; i < hubs.length; i++) for (let j = i + 1; j < hubs.length; j++) {
+    const [ca, a] = hubs[i], [cb, b] = hubs[j], mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2 - 60;
+    const lg = ctx.createLinearGradient(a.x, a.y, b.x, b.y); lg.addColorStop(0, colOf(ca) + '30'); lg.addColorStop(1, colOf(cb) + '30');
+    ctx.strokeStyle = lg; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.quadraticCurveTo(mx, my, b.x, b.y); ctx.stroke();
+  }
+  for (const [c, h] of hubs) {
+    const n = gsz.get(c) || 1, col = colOf(c), grow = Math.min(1, (now - h.born) / 1500), R = h.r * (.4 + .6 * ease(grow));
+    const ng = ctx.createRadialGradient(h.x, h.y, 0, h.x, h.y, R * 2.1); ng.addColorStop(0, col + '40'); ng.addColorStop(.4, col + '1a'); ng.addColorStop(1, col + '00');
+    ctx.fillStyle = ng; ctx.beginPath(); ctx.arc(h.x, h.y, R * 2.1, 0, 6.283); ctx.fill();
+    const [dust, fib] = atDust(c, n);
+    ctx.strokeStyle = col + '40'; ctx.lineWidth = .8;
+    for (const f of fib) { const a = f.a + now * .00003, ex = h.x + Math.cos(a) * R * f.l, ey = h.y + Math.sin(a) * R * f.l * .9;
+      ctx.beginPath(); ctx.moveTo(h.x, h.y); ctx.quadraticCurveTo(h.x + Math.cos(a + f.bend) * R * f.l * .5, h.y + Math.sin(a + f.bend) * R * f.l * .45, ex, ey); ctx.stroke(); }
+    ctx.fillStyle = col;
+    for (const d of dust) { const a = d.a + now * d.w, x = h.x + Math.cos(a) * d.rr * R, y = h.y + Math.sin(a) * d.rr * R * .9; ctx.globalAlpha = d.al * (.7 + .3 * Math.sin(now / 700 + d.a * 9)); ctx.fillRect(x, y, d.s, d.s); }
+    ctx.globalAlpha = 1;
+  }
+  // αστέρια = απαντήσεις
+  const sorted = [...AT.nodes.entries()];
+  for (const [i, n] of sorted) {
+    const h = n.c >= 0 ? AT.hubs.get(n.c) : null;
+    const tx = h ? h.x + n.dx : W * .47 + n.dx, ty = h ? h.y + n.dy : H - 110;
+    const b = S.born.get(S.q + i); if (b != null && n.born !== b) { n.born = b; n.x = W * .47; n.y = H + 30; }
+    const age = (now - (n.born ?? -1e9)) / 1000, k = age < 1.4 ? .05 : .08;
+    n.x += (tx - n.x) * k; n.y += (ty - n.y) * k;
+    const col = colOf(VIEW.c[i]);
+    if (h) { ctx.strokeStyle = col + '88'; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.moveTo(h.x, h.y); ctx.lineTo(n.x, n.y); ctx.stroke(); }
+    if (age < 1.6) { ctx.strokeStyle = col; ctx.globalAlpha = 1 - age / 1.6; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(n.x, n.y); ctx.lineTo(n.x + (W * .47 - n.x) * .18, n.y + (H + 30 - n.y) * .18); ctx.stroke(); ctx.globalAlpha = 1; }
+    const tw = .8 + .2 * Math.sin(now / 380 + i * 1.7), r = (h ? 8 : 6) * tw * (age < 1.4 ? 1.7 : 1);
+    const sg = ctx.createRadialGradient(n.x, n.y, 0, n.x, n.y, r * 2.4); sg.addColorStop(0, '#ffffff'); sg.addColorStop(.25, col); sg.addColorStop(1, col + '00');
+    ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(n.x, n.y, r * 2.4, 0, 6.283); ctx.fill();
+    if (age > 1 && age < 2.2) { const q = (age - 1) / 1.2; ctx.strokeStyle = col; ctx.globalAlpha = 1 - q; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(n.x, n.y, 6 + q * 40, 0, 6.283); ctx.stroke(); ctx.globalAlpha = 1; }
+  }
+  // κέντρα σμηνών
+  for (const [c, h] of hubs) { const col = colOf(c), r = 3 + Math.sqrt(gsz.get(c) || 1) * 1.4;
+    const hg = ctx.createRadialGradient(h.x, h.y, 0, h.x, h.y, r * 3.5); hg.addColorStop(0, '#ffffff'); hg.addColorStop(.3, col); hg.addColorStop(1, col + '00'); ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(h.x, h.y, r * 3.5, 0, 6.283); ctx.fill(); }
+  ctx.globalCompositeOperation = 'source-over';
+  // ετικέτες
+  ctx.textBaseline = 'middle'; ctx.textAlign = 'center'; const boxes = [];
+  for (const [c, h] of [...hubs].sort((p, q) => (gsz.get(q[0]) || 0) - (gsz.get(p[0]) || 0))) { const n = gsz.get(c) || 0, fs = Math.min(30, 15 + Math.sqrt(n) * 3.2), lab = VIEW.clusters[c].label, col = colOf(c);
+    ctx.font = `800 ${fs}px Inter, sans-serif`; const t1 = lab, w = ctx.measureText(t1).width; ctx.font = `700 ${fs * .8}px ${MONO}`; const w2 = ctx.measureText(String(n)).width;
+    const W2 = w + w2 + 30; let y = h.y - h.r * .95 - 6, x0 = h.x - W2 / 2;
+    for (let t = 0; t < 12 && boxes.some(bx => x0 < bx[0] + bx[2] + 6 && x0 + W2 + 6 > bx[0] && Math.abs(y - bx[1]) < fs * 1.5 + 4); t++) y += (t % 2 ? -1 : 1) * (t + 1) * (fs * .9);
+    boxes.push([x0, y, W2]);
+    ctx.fillStyle = '#0b0809d9'; ctx.beginPath(); ctx.roundRect(h.x - W2 / 2, y - fs * .75, W2, fs * 1.5, 5); ctx.fill(); ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.font = `800 ${fs}px Inter, sans-serif`; ctx.textAlign = 'left'; ctx.fillText(t1, h.x - W2 / 2 + 10, y + 1);
+    ctx.fillStyle = col; ctx.font = `700 ${fs * .8}px ${MONO}`; ctx.fillText(String(n), h.x - W2 / 2 + 20 + w, y + 1); ctx.textAlign = 'center'; }
+  // η νεότερη απάντηση δίπλα στο αστέρι της
+  const lastI = VIEW.texts.length - 1, ln = AT.nodes.get(lastI);
+  if (ln) { const age = (now - (ln.born ?? -1e9)) / 1000; if (age > 1 && age < 5) { ctx.globalAlpha = Math.min(1, (age - 1) * 3, (5 - age) * 1.5);
+    ctx.font = "600 16px Inter, sans-serif"; const tx = VIEW.texts[lastI], w = ctx.measureText(tx).width + 18, x = Math.min(W - w - 10, ln.x + 14);
+    ctx.fillStyle = '#f1e9ddee'; ctx.beginPath(); ctx.roundRect(x, ln.y - 14, w, 28, 4); ctx.fill(); ctx.fillStyle = '#16121a'; ctx.textAlign = 'left'; ctx.fillText(tx, x + 9, ln.y + 1); ctx.globalAlpha = 1; ctx.textAlign = 'center'; } }
+  const pend = VIEW.c.filter(c => c === VIEW.pending).length;
+  if (pend) { ctx.font = `700 14px ${MONO}`; ctx.fillStyle = '#e9e2d8aa'; ctx.fillText(`✦ το AI κατατάσσει ${pend} ${pend === 1 ? 'απάντηση' : 'απαντήσεις'}…`, W * .47, H - 80); }
+  if (!hubs.length && !pend) { ctx.font = "800 34px Inter, sans-serif"; ctx.fillStyle = '#f1e9dd'; ctx.fillText('Ο γαλαξίας περιμένει τα πρώτα αστέρια ✦', W * .47, H * .52); }
+}
 
 /* ===== Οπτικοποιήσεις (από το εργαστήριο) ===== */
 const dust = Array.from({ length: 260 }, () => ({ x: Math.random(), y: Math.random(), r: Math.random() * 1.1 + .2, a: Math.random() * .5 + .1, p: Math.random() * 6 }));
@@ -368,6 +546,7 @@ function drawTree(now) {
   // νυχτερινός ουρανός
   const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0c090b'); g.addColorStop(.7, '#181114'); g.addColorStop(1, '#2a1c22'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   for (const d of dust) { ctx.globalAlpha = d.a * (.6 + .4 * Math.sin(now / 1300 + d.p)); ctx.fillStyle = '#e8f0f4'; ctx.beginPath(); ctx.arc(d.x * W, d.y * H * .7, d.r, 0, 6.283); ctx.fill(); } ctx.globalAlpha = 1;
+  drawMountains(T.base, now);
   // χιονισμένο έδαφος
   ctx.fillStyle = '#dfe9ef'; ctx.beginPath(); ctx.moveTo(0, H); ctx.lineTo(0, T.base + 18); ctx.quadraticCurveTo(W * .25, T.base - 4, W * .5, T.base + 8); ctx.quadraticCurveTo(W * .75, T.base + 20, W, T.base + 4); ctx.lineTo(W, H); ctx.fill();
   // κορμός
@@ -518,7 +697,7 @@ function renderGL(now) {
 /* ---------- Εκκίνηση ---------- */
 (async function boot() {
   $('title').textContent = C.title; $('sub').textContent = C.subtitle || '';
-  initQR(); resize(); try { document.fonts.load("900 100px Inter").then(() => { RV.key = ''; }); document.fonts.load("700 70px 'JetBrains Mono'").then(() => { if (G.r) { G.xmasBuilt = null; glDirty = true; } }); } catch (e) {} setQuestion(null); requestAnimationFrame(frame);
+  placeStickers(); document.body.dataset.viz = S.viz; initQR(); resize(); try { document.fonts.load("900 100px Inter").then(() => { RV.key = ''; }); document.fonts.load("700 70px 'JetBrains Mono'").then(() => { if (G.r) { G.xmasBuilt = null; glDirty = true; } }); } catch (e) {} setQuestion(null); requestAnimationFrame(frame);
   if (window.claude && typeof window.claude.use === 'function') {
     status('data', 'busy', 'Σύνδεση με claude.ai…');
     const [m, smp] = await Promise.all([claude.use('mcp').catch(() => null), claude.use('sample').catch(() => null)]);

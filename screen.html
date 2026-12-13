@@ -57,7 +57,7 @@ body.admin .adm{display:flex!important}
 @media (max-width:1000px){.ticker{display:none}.qb{max-width:calc(100vw - 180px)}}
 .card{position:absolute;z-index:4;left:50%;bottom:9%;transform:translateX(-50%);background:#fff;color:#16232c;border-left:6px solid var(--red);padding:10px 18px;border-radius:3px;font-weight:700;font-size:clamp(16px,1.6vw,28px);box-shadow:0 18px 50px #000a;animation:card 2.6s forwards;pointer-events:none;max-width:80vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @keyframes card{0%{opacity:0;transform:translate(-50%,16px)}12%{opacity:1;transform:translate(-50%,0)}75%{opacity:1}100%{opacity:0}}
-#start{position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,#2a1820dd,#0a0809f2)}
+#start{position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,#2a1820,#0a0809)}
 #start .in{display:flex;gap:48px;align-items:center;padding:30px}
 #start h2{margin:0 0 10px;font-family:var(--disp);font-weight:800;font-size:clamp(30px,4vw,64px);text-transform:uppercase;line-height:1}
 #start h2 em{font-style:normal;color:var(--cream);background:var(--red);padding:0 .18em;border-radius:4px}
@@ -67,6 +67,15 @@ body.admin .adm{display:flex!important}
 #start .go{margin-top:18px;display:none}
 body.admin #start .go{display:block}
 #start .go button{font:800 20px var(--disp);background:var(--red);color:#fff;border:0;padding:12px 22px;border-radius:3px;cursor:pointer;text-transform:uppercase;letter-spacing:.04em}
+
+.mp{font:900 10px var(--disp);background:var(--red);color:var(--cream);padding:2px 6px;border-radius:3px;letter-spacing:.04em}
+.biglogo{width:min(26vw,300px);margin-bottom:14px}
+.biglogo svg,.stk svg{width:100%;height:auto;display:block;overflow:visible}
+#stickers{position:absolute;inset:0;pointer-events:none}
+.stk{position:absolute;transform:rotate(var(--r));filter:drop-shadow(0 14px 24px #000c);animation:flo 7s ease-in-out infinite}
+.stk svg text{paint-order:normal}
+@keyframes flo{50%{transform:rotate(calc(var(--r) * -.4)) translateY(-10px)}}
+#start .in{position:relative;z-index:1}
 #bSim{display:none}
 body[data-viz=reveal] .ticker{opacity:0}
 </style>
@@ -76,8 +85,8 @@ body[data-viz=reveal] .ticker{opacity:0}
 <div class="band"></div>
 <div class="top">
   <div class="logo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="56 26 308 162"><g fill="#f1e9dd" transform="translate(5,4)" opacity=".9"><polygon points="148,60 148,88 102,106 148,124 148,152 64,116 64,96"/><polygon points="214,32 266,32 210,180 158,180"/><polygon points="272,60 356,96 356,116 272,152 272,124 318,106 272,88"/></g><g fill="#a3294f"><polygon points="148,60 148,88 102,106 148,124 148,152 64,116 64,96"/><polygon points="214,32 266,32 210,180 158,180"/><polygon points="272,60 356,96 356,116 272,152 272,124 318,106 272,88"/></g></svg>
-</div><h1><span>larissa-devs</span><span id="title" hidden></span><small id="sub"></small></h1>
-  <div class="grp"><button data-v="sphere" title="πλήκτρο 1">🔮 Χιονόμπαλα</button><button data-v="tree" class="on" title="πλήκτρο 2">🎄 Δέντρο</button><button data-v="reveal" title="πλήκτρο 3">🎆 Αποκάλυψη</button></div>
+</div><h1><span>larissa-devs</span><span id="title" hidden></span><small><b class="mp">MEETUPS · ΛΑΡΙΣΑ</b> <span id="sub"></span></small></h1>
+  <div class="grp"><button data-v="atlas" class="on" title="πλήκτρο 1">✦ Γαλαξίας</button><button data-v="tree" title="πλήκτρο 2">🎄 Δέντρο</button><button data-v="sphere" title="πλήκτρο 3">🔮 Χιονόμπαλα</button><button data-v="reveal" title="πλήκτρο 4">🎆 Αποκάλυψη</button></div>
   <div class="grp adm"><button id="bPrev" title="←">◀</button><span id="qBtns" style="display:flex"></span><button id="bNext" title="→">▶</button></div>
   <div class="grp"><button id="bSnow" class="on" title="S">❄</button><button id="bFull" title="F">⛶</button><button id="bSim">▶ Προσομοίωση</button></div>
   <div class="sp"></div>
@@ -88,8 +97,8 @@ body[data-viz=reveal] .ticker{opacity:0}
 <div class="ticker" id="ticker"></div>
 <div class="legend" id="legend"></div>
 <div class="qrc"><div class="h">📱 Απάντησε εδώ</div><div id="qr"></div><div class="u" id="url"></div></div>
-<div id="start"><div class="in">
-  <div><h2>Το κοινό<br><em>μιλάει</em> 🎄</h2><p>Σκάναρε τον κωδικό με το κινητό σου. Γράψε ό,τι θέλεις — το AI βάζει τις απαντήσεις σε ομάδες ζωντανά, εδώ στην οθόνη.</p>
+<div id="start"><div id="stickers"></div><div class="in">
+  <div><div class="biglogo" data-logo></div><h2>Το κοινό<br><em>μιλάει</em> 🎄</h2><p>Σκάναρε τον κωδικό με το κινητό σου. Γράψε ό,τι θέλεις — το AI βάζει τις απαντήσεις σε ομάδες ζωντανά, εδώ στην οθόνη.</p>
   <div class="go"><button onclick="stepQ(0)">▶ Ξεκινάμε με την 1η ερώτηση</button></div></div>
   <div class="qbig" id="qr2"></div>
 </div></div>
